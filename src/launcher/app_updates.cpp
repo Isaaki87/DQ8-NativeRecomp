@@ -26,6 +26,7 @@ void App::updates() {
             if (can_restore(updates_dir())) item(Text::u_restore, [this] { ask(tr(Text::u_restore), {tr(Text::u_restore_ask)}, tr(Text::yes), [this] { swap_program(true); }, tr(Text::no)); }, in_game() ? tr(Text::u_in_game) : "");
         };
         q.title = tr(Text::m_updates), q.body.clear(), q.lines.clear();
+        if (managed()) return q.body = {tr(Text::u_managed), "", tr(Text::version, kVersion)}, close();
         if (settings_.releases.empty()) return q.body = {tr(Text::u_none_yet), "", tr(Text::version, kVersion)}, previous(), close();
         std::error_code ec;
         const std::string here = !std::filesystem::exists(places_.root / "kit" / "kit.txt", ec) ? tr(Text::u_not_installed) : in_game() ? tr(Text::u_in_game) : "";

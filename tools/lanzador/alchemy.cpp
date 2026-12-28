@@ -29,7 +29,8 @@ namespace {
 
 int usage() {
     std::fprintf(stderr, "alchemy jugar [--modulo aventura.dll] OPCIONES\n%s"
-                         "alchemy lanzador [--guion F] [--datos DIR] [--perfil NOMBRE] [--tema NOMBRE] [--idioma es|en|fr|de|it] [--ventana ANCHOxALTO]   el menu; sin argumentos, lo mismo\n"
+                         "alchemy lanzador [--jugar] [--iso F] [--guion F] [--datos DIR] [--perfil NOMBRE] [--tema NOMBRE] [--idioma es|en|fr|de|it] [--ventana ANCHOxALTO]   el menu; sin argumentos, lo mismo\n"
+                         "alchemy preparar --iso F [--datos DIR] [--acepto-aviso-legal]   recompila el juego sin ventana (docs/RECOMPLAUNCHER.md)\n"
                          "alchemy tarjeta crear F | listar F | exportar F PARTIDA F.psu | importar F ORIGEN [--partida NOMBRE] [--sobrescribir]\n"
                          "alchemy version\n"
                          "alchemy estado listar DIR_PERFIL | ver F.alcsave\n", launch::options_help());
@@ -178,6 +179,7 @@ int main(int argc, char **argv) {
     args.erase(args.begin());
     try {
         if (command == "jugar") return play(args);
+        if (command == "preparar") return launcher::prepare(args);
         if (command == "tarjeta") return card(args);
         if (command == "estado") return state(args);
     } catch (const std::exception &e) {

@@ -104,4 +104,15 @@ bool launch_process(const std::filesystem::path &program, const std::vector<std:
     return true;
 }
 
+bool managed() {
+    wchar_t v[8];
+    return GetEnvironmentVariableW(L"RECOMPLAUNCHER", v, 8) == 1 && v[0] == L'1';
+}
+
+std::filesystem::path data_folder(const std::filesystem::path &otherwise) {
+    std::wstring v(32768, L'\0');
+    v.resize(managed() ? GetEnvironmentVariableW(L"RECOMPLAUNCHER_DATA", v.data(), static_cast<DWORD>(v.size())) : 0);
+    return v.empty() ? otherwise : std::filesystem::absolute(v);
+}
+
 }

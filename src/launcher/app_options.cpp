@@ -161,7 +161,9 @@ void App::options_system() {
         };
         Item news(tr(Text::y_updates));
         news.go = [this] { updates(); };
-        q.items.insert(q.items.end(), {info, version, news, link, reset});
+        q.items.insert(q.items.end(), {info, version, news});
+        if (!managed()) q.items.push_back(link);  // el acceso directo lo hace quien instala, y abriría el juego sin sus datos
+        q.items.push_back(reset);
     };
     push(std::move(p));
 }

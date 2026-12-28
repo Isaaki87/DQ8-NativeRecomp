@@ -6,6 +6,8 @@
 
 **[Descargar la v0.0.1](https://github.com/Isaaki87/DQ8-NativeRecomp/releases/tag/v0.0.1)** · [Instalar](#instalación) · [Limitaciones](#estado-y-limitaciones) · [Comunicar un problema](https://github.com/Isaaki87/DQ8-NativeRecomp/issues/new/choose)
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Consíguelo en RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 > **Experimental.** La versión 0.0.1 no superó la certificación final del propio proyecto: no se ha visto terminar una instalación completa desde el paquete final, y solo se ha medido en un equipo. Cuenta con encontrar fallos.
 >
 > **No incluye el juego.** Necesitas tu propia copia legítima de la edición europea PAL, SLES-53974.
@@ -328,7 +330,7 @@ Abre una [incidencia](https://github.com/Isaaki87/DQ8-NativeRecomp/issues/new/ch
 
 ## Para desarrolladores
 
-[Compilar](docs/COMPILAR.md) · [Recompilación](docs/RECOMPILACION.md) · [Cadence](docs/CADENCIA_60.md) · [Relojes](docs/RELOJES.md) · [EchoAudio](docs/ECHOAUDIO.md) · [ZING](docs/ZING.md) · [Kazing Text](docs/KAZING_TEXT.md) · [Adventure Save](docs/ADVENTURE_SAVE.md) · [WHACK](docs/WHACK.md) · [Procedencia del código](docs/PROCEDENCIA.md)
+[Compilar](docs/COMPILAR.md) · [RecompLauncher](docs/RECOMPLAUNCHER.md) · [Recompilación](docs/RECOMPILACION.md) · [Cadence](docs/CADENCIA_60.md) · [Relojes](docs/RELOJES.md) · [EchoAudio](docs/ECHOAUDIO.md) · [ZING](docs/ZING.md) · [Kazing Text](docs/KAZING_TEXT.md) · [Adventure Save](docs/ADVENTURE_SAVE.md) · [WHACK](docs/WHACK.md) · [Procedencia del código](docs/PROCEDENCIA.md)
 
 Algunos de estos documentos citan informes internos que no están publicados.
 

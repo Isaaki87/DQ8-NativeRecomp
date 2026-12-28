@@ -33,7 +33,8 @@ constexpr char kStateMagic[8] = {'A', 'L', 'C', 'G', 'S', '0', '0', '1'};
 
 void setting(const char *name, const std::string &value) {  // lo que ya esté en el entorno manda: es para diagnóstico
 #ifdef _WIN32
-    if (!std::getenv(name)) _putenv_s(name, value.c_str());
+    // En Unicode: IronGS lee así las rutas, y una carpeta con ñ acabaría en otra de nombre estropeado.
+    if (!std::getenv(name)) _wputenv_s(util::from_utf8(name).c_str(), util::from_utf8(value).c_str());
 #else
     setenv(name, value.c_str(), 0);
 #endif

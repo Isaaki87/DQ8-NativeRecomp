@@ -23,12 +23,18 @@
 
 namespace alchemy::launcher {
 
+// «--opcion=valor» es lo mismo que «--opcion valor».
+std::vector<std::string> split_options(const std::vector<std::string> &args);
 int run(const std::vector<std::string> &args);
+// `preparar`: lo mismo que «Recompilar juego», sin ventana, para otros lanzadores (docs/RECOMPLAUNCHER.md).
+int prepare(const std::vector<std::string> &args);
 
 struct Arguments {
     std::filesystem::path root;   // donde están temas/, external/ y tools/
     std::filesystem::path data;   // config/, partidas/ y actualizaciones/; por defecto, root
     std::filesystem::path script; // pruebas: pulsaciones y capturas
+    std::filesystem::path iso;    // disco dado por quien llama; vacío, el de la configuración
+    bool play = false;            // directo a la pantalla de título del juego, sin pasar por el menú
     std::string profile = "principal", theme;
     std::optional<Language> language;
     std::string updated;             // versión recién instalada
@@ -100,6 +106,7 @@ private:
     void answered(const session::Reply &r);
     void reopen(const std::string &why);
     void end_game();                                  // espera a que la sesión termine de guardar
+    void play_title();                                // la primera pantalla del juego, con sus propios menús
     void begin(session::Order o);                     // cubre el juego mientras se prepara
     void pause_menu();
     void leave(bool to_menu);

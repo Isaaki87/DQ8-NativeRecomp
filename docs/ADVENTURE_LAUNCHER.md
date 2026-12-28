@@ -46,6 +46,8 @@ La publicación lleva un `.zip` con el contenido de la carpeta del producto, sue
 Nada se descarga sin permiso. La versión nueva se comprueba y se hace arrancar antes de sustituir nada. Si la sustitución se corta, o la nueva no llega a su menú, al abrir vuelve la anterior. Se puede volver a mano desde Actualizaciones.
 Partidas, configuración, ISO, cinemáticas, aventura recompilada y recursos no se tocan nunca.
 
+Si lo abre RecompLauncher, las versiones las pone él: `docs/RECOMPLAUNCHER.md`.
+
 ## Temas
 
 `temas/NOMBRE/tema.conf`: logotipo, fondo, colores, fuente, posiciones, velocidad y música, sin recompilar. `aventura` es el oficial; `pergamino` no usa recursos ajenos.

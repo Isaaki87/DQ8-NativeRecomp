@@ -99,7 +99,7 @@ def licencias(s):
 
 
 # Lo único que puede ir en el paquete que se publica. Lo demás (partidas, ajustes, aventura, recursos oficiales) no sale del equipo.
-PUBLICO = {"DQ8 Native Recomp.exe", "alchemy_zing.exe", "README.md", "LEEME.md", "CHANGELOG.md", "LICENSE", "NOTICE", "ISO", "external", "kit", "licencias", "temas", "zing"}
+PUBLICO = {"DQ8 Native Recomp.exe", "alchemy_zing.exe", "recomplauncher.json", "README.md", "LEEME.md", "CHANGELOG.md", "LICENSE", "NOTICE", "ISO", "external", "kit", "licencias", "temas", "zing"}
 
 
 def empaqueta(s, destino, icono_oficial):
@@ -152,7 +152,7 @@ def main():
     if a.recursos_locales and (RAIZ / "recursos").is_dir():
         shutil.copytree(RAIZ / "recursos", s / "recursos")
     copia(RAIZ / "external/charis-sil/CharisSIL-Regular.ttf", s / "external/charis-sil/CharisSIL-Regular.ttf")
-    for f in ("README.md", "LEEME.md", "CHANGELOG.md", "LICENSE", "NOTICE"):
+    for f in ("recomplauncher.json", "README.md", "LEEME.md", "CHANGELOG.md", "LICENSE", "NOTICE"):
         copia(RAIZ / f, s / f)
     if not (s / "ISO/LEEME.txt").exists():
         escribe(s / "ISO/LEEME.txt", "Put your own Dragon Quest VIII ISO here (European PAL edition, SLES-53974).\nPon aquí tu ISO de Dragon Quest VIII (edición europea PAL, SLES-53974).\n")

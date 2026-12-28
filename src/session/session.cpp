@@ -466,7 +466,7 @@ private:
                 title_screen_ = -1, resumed_modified_ = false, playing_for_ = 0, waiting_since_ = 0;
                 if (whack_) whack_->touched(false), calm_whack();
                 pilot_ = launch::MenuPilot(g), hurry_ = true;
-                note("empezar", o.start == Start::new_game ? "aventura nueva" : "diario " + std::to_string(g.log + 1));
+                note("empezar", o.start == Start::new_game ? "aventura nueva" : o.start == Start::title ? "titulo" : "diario " + std::to_string(g.log + 1));
                 return r.ok = true;
             }
             case Order::Kind::whack:

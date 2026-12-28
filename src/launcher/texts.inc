@@ -297,6 +297,7 @@ T(i_import_help, "Solo añade lo que falte, y solo si se hizo con el mismo disco
 T(i_offer, "Preparar cinemáticas restauradas", "Prepare Restored Cutscenes", "Préparer les cinématiques restaurées", "Restaurierte Filmsequenzen vorbereiten", "Prepara i filmati restaurati")
 // Actualizaciones
 T(u_none_yet, "Todavía no hay ninguna publicación oficial de la que recibir versiones nuevas.", "There is no official release channel for new versions yet.", "Il n’existe pas encore de canal officiel pour les nouvelles versions.", "Es gibt noch keine offizielle Quelle für neue Versionen.", "Non esiste ancora un canale ufficiale per le nuove versioni.")
+T(u_managed, "RecompLauncher mantiene el juego al día.", "RecompLauncher keeps this up to date.", "RecompLauncher maintient le jeu à jour.", "RecompLauncher hält das Spiel aktuell.", "RecompLauncher mantiene aggiornato il gioco.")
 T(u_latest, "Tienes la versión más reciente.", "You have the latest version.", "Vous avez la version la plus récente.", "Du hast die neueste Version.", "Hai la versione più recente.")
 T(u_found, "Hay una versión nueva: {1}", "New version available: {1}", "Nouvelle version disponible : {1}", "Neue Version verfügbar: {1}", "Nuova versione disponibile: {1}")
 T(u_download, "Descargar", "Download", "Télécharger", "Herunterladen", "Scarica")

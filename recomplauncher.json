@@ -1,0 +1,197 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "DQ8 Native Recomp",
+  "repo": "Isaaki87/DQ8-NativeRecomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your disc image (.iso) of the European PAL PlayStation 2 release, serial SLES-53974.",
+      "help": "Only the European edition works. It is read where it is, never copied or changed, and the game needs it to play.",
+      "role": "game",
+      "formats": [{"type": "file", "extensions": ["iso"]}],
+      "check": {"iso9660": "SLES_539.74", "ids": ["SLES-53974"]}
+    }
+  ],
+  "prepare": {
+    "program": ["DQ8 Native Recomp.exe"],
+    "args": ["preparar", "--iso={input:game}", "--datos={data}"],
+    "label": "Recompiling the game from your disc",
+    "done": ["{data}/aventura/aventura.dll", "{data}/aventura/SLES_539.74.elf"],
+    "options": [
+      {
+        "id": "legal",
+        "label": "I will use my own legitimate copy of the game",
+        "note": "DQ8 Native Recomp is an unofficial fan project. It does not include the game.",
+        "required": true,
+        "args": ["--acepto-aviso-legal"],
+        "license": {"name": "DQ8 Native Recomp legal notice", "url": "https://github.com/Isaaki87/DQ8-NativeRecomp#legal-notice"}
+      }
+    ]
+  },
+  "start": {"program": ["DQ8 Native Recomp.exe"], "args": ["lanzador", "--jugar", "--iso={input:game}", "--datos={data}"], "opens": "game"},
+  "config": [{"id": "main", "format": "ini", "file": [{"path": "{data}/config/launcher.conf"}]}],
+  "settings": [
+    {
+      "id": "mode",
+      "label": "Mode",
+      "group": "Picture",
+      "help": "Enhanced draws more pictures per second. Game speed, combat and sound stay as on the console.",
+      "choices": [{"label": "Original", "set": {"modo_mejorado": "no"}}, {"label": "Enhanced (experimental)", "set": {"modo_mejorado": "si"}}],
+      "defaults": {"modo_mejorado": "no"}
+    },
+    {
+      "id": "fps",
+      "label": "Pictures Per Second",
+      "group": "Picture",
+      "help": "The target in Enhanced Mode.",
+      "choices": [
+        {"label": "30", "set": {"fps": "30"}},
+        {"label": "40", "set": {"fps": "40"}},
+        {"label": "50", "set": {"fps": "50"}},
+        {"label": "60", "set": {"fps": "60"}}
+      ],
+      "defaults": {"fps": "60"},
+      "when": {"modo_mejorado": "si"}
+    },
+    {
+      "id": "hd_text",
+      "label": "HD Text",
+      "group": "Picture",
+      "help": "Redraws the game's lettering at the resolution of your screen.",
+      "choices": [{"label": "Off", "set": {"textos_hd": "no"}}, {"label": "On", "set": {"textos_hd": "si"}}],
+      "defaults": {"textos_hd": "si"}
+    },
+    {
+      "id": "scale",
+      "label": "Internal Resolution",
+      "group": "Picture",
+      "help": "What the 3D scene is drawn at. x1 is the console's own.",
+      "choices": [{"label": "x1", "set": {"escala": "1"}}, {"label": "x2", "set": {"escala": "2"}}],
+      "defaults": {"escala": "1"}
+    },
+    {
+      "id": "output",
+      "label": "Output Resolution",
+      "group": "Picture",
+      "help": "What the picture is scaled to.",
+      "choices": [
+        {"label": "Screen's own", "set": {"salida": "0"}},
+        {"label": "720p", "set": {"salida": "720"}},
+        {"label": "900p", "set": {"salida": "900"}},
+        {"label": "1080p", "set": {"salida": "1080"}},
+        {"label": "1440p", "set": {"salida": "1440"}},
+        {"label": "2160p", "set": {"salida": "2160"}}
+      ],
+      "defaults": {"salida": "0"}
+    },
+    {
+      "id": "filter",
+      "label": "Scaling Filter",
+      "group": "Picture",
+      "help": "How the picture is enlarged to your screen.",
+      "choices": [
+        {"label": "Bilinear", "set": {"filtro": "bilineal"}},
+        {"label": "Lanczos", "set": {"filtro": "lanczos"}},
+        {"label": "FSR 1", "set": {"filtro": "fsr1"}}
+      ],
+      "defaults": {"filtro": "lanczos"}
+    },
+    {
+      "id": "display",
+      "label": "Window",
+      "group": "Picture",
+      "choices": [
+        {"label": "Full screen", "set": {"pantalla": "completa"}},
+        {"label": "Borderless", "set": {"pantalla": "sin-bordes"}},
+        {"label": "Window", "set": {"pantalla": "ventana"}}
+      ],
+      "defaults": {"pantalla": "sin-bordes"}
+    },
+    {
+      "id": "vsync",
+      "label": "V-Sync",
+      "group": "Picture",
+      "choices": [{"label": "Off", "set": {"vsync": "no"}}, {"label": "On", "set": {"vsync": "si"}}],
+      "defaults": {"vsync": "si"}
+    },
+    {
+      "id": "aspect",
+      "label": "Aspect Ratio",
+      "group": "Picture",
+      "help": "For a new adventure. With a church save, the game uses the one in your saves.",
+      "choices": [{"label": "4:3", "set": {"formato_16_9": "no"}}, {"label": "16:9", "set": {"formato_16_9": "si"}}],
+      "defaults": {"formato_16_9": "si"}
+    },
+    {
+      "id": "volume",
+      "label": "Volume",
+      "group": "Sound",
+      "slider": {"key": "volumen", "min": 0, "max": 100, "step": 5, "format": "%.0f"},
+      "defaults": {"volumen": "100"}
+    },
+    {
+      "id": "language",
+      "label": "Language",
+      "group": "Game",
+      "help": "The game's language and its menus'.",
+      "choices": [
+        {"label": "As in Windows", "set": {"idioma": "auto"}},
+        {"label": "English", "set": {"idioma": "en"}},
+        {"label": "Español", "set": {"idioma": "es"}},
+        {"label": "Français", "set": {"idioma": "fr"}},
+        {"label": "Deutsch", "set": {"idioma": "de"}},
+        {"label": "Italiano", "set": {"idioma": "it"}}
+      ],
+      "defaults": {"idioma": "auto"}
+    },
+    {
+      "id": "vibration",
+      "label": "Vibration",
+      "group": "Game",
+      "choices": [{"label": "Off", "set": {"vibracion": "no"}}, {"label": "On", "set": {"vibracion": "si"}}],
+      "defaults": {"vibracion": "si"}
+    },
+    {
+      "id": "start_button",
+      "label": "Start Button",
+      "group": "Game",
+      "help": "When it talks to the party, as in the original, hold it for the pause menu.",
+      "choices": [{"label": "Opens the pause menu", "set": {"start_clasico": "no"}}, {"label": "Talks to the party", "set": {"start_clasico": "si"}}],
+      "defaults": {"start_clasico": "no"}
+    },
+    {
+      "id": "api",
+      "label": "Graphics API",
+      "group": "Advanced",
+      "help": "Direct3D 11 shows a dark edge at x2.",
+      "choices": [
+        {"label": "Automatic", "set": {"api": "auto"}},
+        {"label": "Direct3D 12", "set": {"api": "d3d12"}},
+        {"label": "Vulkan", "set": {"api": "vulkan"}},
+        {"label": "Direct3D 11", "set": {"api": "d3d11"}}
+      ],
+      "defaults": {"api": "auto"}
+    },
+    {
+      "id": "show_fps",
+      "label": "Show FPS",
+      "group": "Advanced",
+      "choices": [{"label": "Off", "set": {"mostrar_fps": "no"}}, {"label": "On", "set": {"mostrar_fps": "si"}}],
+      "defaults": {"mostrar_fps": "no"}
+    }
+  ],
+  "groups": [{"id": "Advanced", "advanced": true}],
+  "saves": ["{data}/partidas/principal/tarjeta.ps2", "{data}/partidas/principal/whack/marcas.txt"],
+  "folders": {"logs": [{"path": "{data}/config"}]},
+  "system": {
+    "windows": {"version": "10"},
+    "minimum": {
+      "os": "Windows 10 or 11, 64-bit",
+      "cpu": "x86-64 processor",
+      "gpu": "A graphics card with Direct3D 11, Direct3D 12 or Vulkan",
+      "storage": "About 1.5 GB free. Restored cutscenes need more."
+    },
+    "notes": "Minimum requirements are not known. Only one PC has been tested: Ryzen 7 5700X3D, RTX 4080 SUPER, Windows 11. Graphics cards without ordered pixel access, such as Polaris or Kepler, are not supported. To create restored cutscenes, a graphics card with DirectX 12."
+  }
+}

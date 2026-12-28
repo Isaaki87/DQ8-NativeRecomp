@@ -26,12 +26,25 @@ std::string letter(char32_t c) {
 int letters(const std::string &s) { return static_cast<int>(std::count_if(s.begin(), s.end(), [](char c) { return (static_cast<unsigned char>(c) & 0xC0) != 0x80; })); }
 }
 
-int run(const std::vector<std::string> &args) {
+std::vector<std::string> split_options(const std::vector<std::string> &args) {
+    std::vector<std::string> out;
+    for (const auto &s : args) {
+        const auto eq = s.starts_with("--") ? s.find('=') : std::string::npos;
+        out.push_back(s.substr(0, eq));
+        if (eq != std::string::npos) out.push_back(s.substr(eq + 1));
+    }
+    return out;
+}
+
+int run(const std::vector<std::string> &given) {
+    const auto args = split_options(given);
     Arguments a;
     for (std::size_t i = 0; i < args.size(); ++i) {
         const auto next = [&]() -> std::string { return i + 1 < args.size() ? args[++i] : std::string(); };
         if (args[i] == "--guion") a.script = std::filesystem::absolute(util::from_utf8(next()));
         else if (args[i] == "--datos") a.data = std::filesystem::absolute(util::from_utf8(next()));
+        else if (args[i] == "--iso") a.iso = std::filesystem::absolute(util::from_utf8(next()));
+        else if (args[i] == "--jugar") a.play = true;
         else if (args[i] == "--perfil") a.profile = next();
         else if (args[i] == "--tema") a.theme = next();
         else if (args[i] == "--idioma") a.language = language_from(next());
@@ -44,9 +57,9 @@ int run(const std::vector<std::string> &args) {
     if (const auto s = std::find(a.again.begin(), a.again.end(), "--guion"); s != a.again.end()) a.again.erase(s, s + 2);
     if (!a.again.empty()) a.again.insert(a.again.begin(), "lanzador");
     if (a.root.empty()) a.root = find_places().root;
-    if (a.data.empty()) a.data = a.root;
+    if (a.data.empty()) a.data = data_folder(a.root);
     std::error_code ec;
-    try {
+    if (!managed()) try {
         const auto s = settle_update(a.root, a.data / "actualizaciones");
         if (s.restored) return launch_process(a.root / "DQ8 Native Recomp.exe", a.again, a.root) ? 0 : 1;
         a.updated = s.fresh;
@@ -57,6 +70,7 @@ int run(const std::vector<std::string> &args) {
 
 App::App(Arguments a) : args_(std::move(a)), settings_(Settings::load(config_file(), notes_)), theme_(load_theme(args_.root, args_.theme.empty() ? settings_.theme : args_.theme, notes_)), ui_(canvas_, theme_), places_(find_places()), saves_(profile_dir()) {
     places_.root = args_.root, places_.adventure = args_.data / "aventura";
+    if (managed()) settings_.releases.clear();  // las versiones las pone quien instala: aquí ni se consultan
     if (const auto why = ee::load_module(places_.module()); !why.empty()) note(why);
     apply_language();
     for (const auto &n : notes_) std::fprintf(stderr, "[lanzador] %s\n", n.c_str());
@@ -69,7 +83,7 @@ App::~App() { end_game(); }
 
 double App::now() const { return static_cast<double>(util::now_ns()) / 1e9; }
 
-std::filesystem::path App::disc_file() const { return settings_.iso.empty() ? find_disc(args_.root / "ISO") : util::from_utf8(settings_.iso); }
+std::filesystem::path App::disc_file() const { return !args_.iso.empty() ? args_.iso : settings_.iso.empty() ? find_disc(args_.root / "ISO") : util::from_utf8(settings_.iso); }
 
 bool App::open(std::string &error) {
     const std::uint32_t w = args_.width ? args_.width : 1280, h = args_.height ? args_.height : 720;

@@ -47,6 +47,15 @@ launch::LaunchConfig App::game_config() const {
 
 // ---- La sesión ----
 
+void App::play_title() {
+    read_saves();
+    Order o;
+    o.kind = Order::Kind::begin, o.start = launch::Start::title;
+    // Como en una aventura nueva: con partidas en la tarjeta, el juego aplica el formato de ellas.
+    if (std::none_of(entries_.begin(), entries_.end(), [](const auto &e) { return e.church; })) o.aspect = settings_.wide ? launch::Aspect::wide_16_9 : launch::Aspect::normal_4_3;
+    begin(std::move(o));
+}
+
 void App::order(Order o) {
     waiting_ = std::move(o);
     if (control_) return;

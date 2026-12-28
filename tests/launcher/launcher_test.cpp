@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 DQ8 Native Recomp contributors
 // Lanzador sin ventana ni datos del juego: idiomas, textos, configuración, tema y reconocimiento del disco.
+#include "launcher/app.hpp"
 #include "launcher/disc.hpp"
 #include "launcher/language.hpp"
 #include "launcher/process.hpp"
@@ -14,6 +15,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <regex>
 #include <set>
 
 using namespace alchemy;
@@ -187,6 +189,34 @@ void environment() {
     check(code == 0 && all.find("\nALCHEMY_PRUEBA=ajeno") != std::string::npos, "el proceso hereda el entorno");
     for (const char *v : {"\nLINK=", "\nLIB=", "\nINCLUDE=", "\nCPATH=", "\nCCC_OVERRIDE_OPTIONS=", "\nPYTHONHOME="}) check(all.find(v) == std::string::npos, "pero no las variables de compilador");
 }
+
+// Lo que recomplauncher.json escribe en launcher.conf tiene que ser lo que lee Settings: ni claves ni valores inventados.
+void managed_launch(const std::filesystem::path &root, const std::filesystem::path &dir) {
+    SetEnvironmentVariableW(L"RECOMPLAUNCHER", nullptr), SetEnvironmentVariableW(L"RECOMPLAUNCHER_DATA", L"C:/ajena");
+    check(!managed() && data_folder(dir) == dir, "sin RecompLauncher, los datos de siempre");
+    SetEnvironmentVariableW(L"RECOMPLAUNCHER", L"1");
+    check(managed() && data_folder(dir) == std::filesystem::path(L"C:/ajena"), "con el, su carpeta");
+    SetEnvironmentVariableW(L"RECOMPLAUNCHER_DATA", nullptr);
+    check(data_folder(dir) == dir, "sin carpeta dada, la de siempre");
+    SetEnvironmentVariableW(L"RECOMPLAUNCHER", nullptr);
+    check(split_options({"--iso=C:/a=b.iso", "--jugar", "--datos", "D:/x=y"}) == std::vector<std::string>{"--iso", "C:/a=b.iso", "--jugar", "--datos", "D:/x=y"}, "opciones con igual");
+
+    const auto data = util::read_file(root / "recomplauncher.json", 1u << 20);
+    const std::string json(data.begin(), data.end());
+    const std::regex pair("\"(?:set|defaults)\": \\{\"([a-z0-9_]+)\": \"([^\"]*)\"\\}");
+    int pairs = 0;
+    for (std::sregex_iterator i(json.begin(), json.end(), pair), end; i != end; ++i, ++pairs) {
+        const std::string line = (*i)[1].str() + " = " + (*i)[2].str();
+        std::vector<std::string> notes;
+        write(dir / "rl.conf", line + "\n");
+        const Settings s = Settings::load(dir / "rl.conf", notes);
+        s.save(dir / "rl2.conf");
+        const auto back = util::read_file(dir / "rl2.conf", 1u << 20);
+        if (!notes.empty() || ("\n" + std::string(back.begin(), back.end())).find("\n" + line + "\n") == std::string::npos) std::printf("recomplauncher.json: %s\n", line.c_str()), ++failures;
+        if ((*i)[0].str().starts_with("\"defaults") && !(s == Settings{})) std::printf("recomplauncher.json: no es el valor de fabrica: %s\n", line.c_str()), ++failures;
+    }
+    check(pairs >= 50, "el manifiesto trae sus ajustes");
+}
 }
 
 int main(int argc, char **argv) {
@@ -194,7 +224,7 @@ int main(int argc, char **argv) {
     const bool inject = argc > 3 && !std::strcmp(argv[3], "--inyectar");
     const std::filesystem::path root = argv[1], dir = argv[2];
     std::filesystem::remove_all(dir);
-    languages(root, inject), settings(dir), themes(root, dir), disc(dir), updates(dir), environment();
+    languages(root, inject), settings(dir), themes(root, dir), disc(dir), updates(dir), environment(), managed_launch(root, dir);
     std::filesystem::remove_all(dir);
     std::printf("%s\n", failures ? "CON FALLOS" : "ok");
     return failures ? 1 : 0;

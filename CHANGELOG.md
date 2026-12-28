@@ -1,5 +1,17 @@
 # Changelog / Cambios
 
+## Unreleased / Sin publicar
+
+**English**
+
+- Support for [RecompLauncher](https://recomplauncher.com): `recomplauncher.json`, `preparar` to recompile without a window, and `--jugar`, `--iso` to go straight to the game. While RecompLauncher runs the program, it never looks for updates itself.
+- Fixed: in a folder whose name has accents or ñ, the shader cache was written to another folder beside it.
+
+**Español**
+
+- Compatible con [RecompLauncher](https://recomplauncher.com): `recomplauncher.json`, `preparar` para recompilar sin ventana, y `--jugar`, `--iso` para ir directo al juego. Mientras lo ejecuta RecompLauncher, el programa no busca actualizaciones por su cuenta.
+- Corregido: en una carpeta con acentos o ñ en el nombre, la caché de shaders se escribía en otra carpeta de al lado.
+
 ## 0.0.1 — experimental
 
 First public version, 2026-12-28, as a pre-release. / Primera versión pública, 2026-12-28, como pre-release.
