@@ -1,6 +1,6 @@
 # DQ8 Native Recomp
 
-[English](README.md) · Versión 0.0.1, **experimental**
+**[Presentación completa en español](https://github.com/Isaaki87/DQ8-NativeRecomp/blob/main/README.es.md)** · [English](README.md) · Versión 0.0.1, **experimental**
 
 Una versión no oficial de Dragon Quest VIII para Windows, que se crea en tu equipo a partir de tu disco por recompilación estática.
 
