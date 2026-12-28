@@ -1,4 +1,4 @@
-# Dragon Quest VIII Native Recomp
+# DQ8 Native Recomp
 
 [Español](LEEME.md) · Version 0.0.1, **experimental**
 
