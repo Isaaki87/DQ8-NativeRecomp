@@ -31,7 +31,7 @@ An independent fan project that turns the PlayStation 2 version of Dragon Quest 
 The game was compiled for the processors of the PlayStation 2. A PC cannot run that code directly. This project reads the program on your disc, translates it to C++, and compiles that C++ for your own processor. The result runs on a **specialised runtime** that takes the place of the console around it: memory, transfers, timing, graphics, sound, disc and controllers.
 
 ```mermaid
-flowchart LR
+flowchart TB
     A["Your PAL disc image<br>(read in place)"] --> B["Translators<br>EE and VU1 to C++"]
     B --> C["Clang<br>on your PC"]
     C --> D["Native library<br>for your processor"]

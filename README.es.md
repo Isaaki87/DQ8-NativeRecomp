@@ -31,7 +31,7 @@ Un proyecto independiente, hecho por aficionados, que convierte la versión de P
 El juego se compiló para los procesadores de PlayStation 2, y un PC no puede ejecutar ese código directamente. Este proyecto lee el programa de tu disco, lo traduce a C++ y compila ese C++ para tu propio procesador. El resultado funciona sobre un **runtime especializado** que ocupa el lugar de la consola a su alrededor: memoria, transferencias, tiempos, gráficos, sonido, disco y mandos.
 
 ```mermaid
-flowchart LR
+flowchart TB
     A["Tu imagen del disco PAL<br>(se lee donde está)"] --> B["Traductores<br>EE y VU1 a C++"]
     B --> C["Clang<br>en tu PC"]
     C --> D["Biblioteca nativa<br>para tu procesador"]
