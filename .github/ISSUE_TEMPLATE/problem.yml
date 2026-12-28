@@ -1,0 +1,44 @@
+name: Problem / Problema
+description: Report a fault in the program. / Comunica un fallo del programa.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never attach** your ISO, `.alcsave` files, or the `aventura` or `cinematicas` folders. / **No adjuntes nunca** la ISO, ficheros `.alcsave` ni las carpetas `aventura` o `cinematicas`.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and where? / ¿Qué pasó y dónde?
+      description: What you were doing, what you expected and what you saw. / Qué hacías, qué esperabas y qué viste.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / Versión
+      placeholder: 0.0.1
+    validations:
+      required: true
+  - type: input
+    id: pc
+    attributes:
+      label: Windows, processor and graphics card / Windows, procesador y tarjeta gráfica
+    validations:
+      required: true
+  - type: input
+    id: settings
+    attributes:
+      label: Language, mode and graphics option / Idioma, modo y opción gráfica
+  - type: textarea
+    id: log
+    attributes:
+      label: Information / Información
+      description: Options, System, Information. If recompiling failed, config/recompilacion.log; check it first, it contains folder names. / Opciones, Sistema, Información. Si falló la recompilación, config/recompilacion.log; revísalo antes, lleva nombres de carpetas.
+  - type: checkboxes
+    id: own
+    attributes:
+      label: Disc / Disco
+      options:
+        - label: I use my own copy of the European PAL edition, SLES-53974. / Uso mi propia copia de la edición europea PAL, SLES-53974.
+          required: true

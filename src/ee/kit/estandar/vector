@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 DQ8 Native Recomp contributors
+// Lo justo de la biblioteca estándar para el código traducido, sin depender de la de ningún fabricante.
+#pragma once
+// Declarado y sin definir: lo usan funciones del intérprete que aquí no se llegan a emitir.
+#include <cstdint>
+#include <initializer_list>
+namespace std {
+template <class T> class vector {
+public:
+    vector(); vector(initializer_list<T>); vector(size_t, T = T()); vector(const vector &); ~vector();
+    vector &operator=(const vector &);
+    T *begin(); T *end(); const T *begin() const; const T *end() const; const T *rbegin() const; const T *rend() const;
+    T &operator[](size_t); const T &operator[](size_t) const;
+    T &back(); const T &back() const; T &front(); const T &front() const;
+    size_t size() const; bool empty() const; void push_back(T); void pop_back(); void clear(); void reserve(size_t);
+    template <class... A> T &emplace_back(A &&...);
+    template <class I> void insert(const T *, I, I);
+};
+template <class T> bool operator==(const vector<T> &, const vector<T> &);
+}

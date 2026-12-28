@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 DQ8 Native Recomp contributors
+// Lo justo de la biblioteca estándar para el código traducido, sin depender de la de ningún fabricante.
+#pragma once
+#include <cstdint>
+extern "C" void *memcpy(void *, const void *, unsigned long long); extern "C" void *memset(void *, int, unsigned long long); extern "C" void *memmove(void *, const void *, unsigned long long);
+namespace std { using ::memcpy; using ::memset; using ::memmove; }

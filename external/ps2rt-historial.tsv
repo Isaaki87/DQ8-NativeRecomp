@@ -1,0 +1,331 @@
+original	importado	fecha	asunto
+a46b9f6e367dacc456af3378810307623b44b52c	0072ead61754caed292cb7bb4093b1a4f9998e56	2026-12-25	DMA: while a channel runs only STR can be written (chained films of more than 1 MiB no longer stop at the first tag)
+f8b12785ce5aaba69553db76c09ae227a517b2a8	5ec71802cb70de7d69776dabd080fa9a4535ee4a	2026-12-25	SPU2: a silent voice keeps reading its blocks (IRQA, ENDX); IPU: RGB16 alpha bit marks the translucent pixels
+5ff43d02b344d183ebb093508ece93d8e773b9fc	bf61b6aceb931c933bf9a02436c5a3cd10ecf795	2026-12-25	Programs unpacked in memory, a real IOP restart, the observer in saved states
+bb014238dee0766106c9e3a31ca2ab6b602fdb1b	877c0853ceba97237a379ea22f38efffbfeff970	2026-12-22	SPU2: KON clears ENDX when it is written
+320b16069a6a2088b872c0eaf02900c5e7d892e9	540e3538b1523cab7bf82839dd8ee2329ed48834	2026-12-22	IOP: FreeHardTimer frees the timer
+b86f61149a9a9648760b8c755dcf27dbc803cb6a	aa364d02c046b0ecbce6793f74fe2f0ce549770c	2026-12-16	Video decoder: the same bits with less work
+a9656e02d2857dc426d3362b5ce2bae49022bc50	ce68eccbabde6f473ea0db72652cfa61ba804b55	2026-12-16	The host chooses how many finished frames may wait for the render thread
+4bbedc37bbb52029599c1ce10d464e8bdb6ab102	dec326c7290f4a0a8c55257ea4ff0df8e19463c0	2026-12-16	Memory card: a file of another size is refused, writes are atomic
+fb5596bd336c2b026ccca363b1e695c8a46d98c8	5fd11492a9c2b2e156e9aebf1459abab7bc0c1c3	2026-12-16	Ring: no wake-up is lost when a notice arrives late
+dd1ecc800b3ada58999f16e096fe83f254fbcbeb	4aa01abb2be3f45112fdc4618eaf9ca7f7c75970	2026-12-15	Q reads whose paths disagree are decided by the cycles spent
+8684e8ebbd9642543c2f0ceb27830353149377db	48863b6feb93d1a51eae9eaa8ccb15c17c9342e1	2026-12-15	COP2 arithmetic on vectors, with the plain one as the reference
+1f887de6411cffd3876db4c180b561962bed3ac5	64b0d2c68a8ca8ea98a3ff26d4ef988628834124	2026-12-15	Timing of VU programs can be left out
+8190315623066b88bbe9d069a70dccbcc0005efc	c8be5d06f9365f454c7fc08bf4049974f8078f19	2026-12-15	Vector UNPACK for masked, offset and filling writes
+1a74e988aab76137baecfbfd4df744ef43ef821d	b5f1d3fb406f44535376cf8961e52b56464da283	2026-12-15	VU1 programs on local registers
+1a1d7b75f7a877187c21044e21f06b49b812fd80	76dbab6251eb3dc835aed67984789deb80055a9c	2026-12-15	Stoppable VU thread that may render, with its ordering limits checked
+95e6c5eeb57e708c585e8eaf9c0febb89ecc25d8	81f6d1aa015fdd9acf11b8eb4d59722fb3b232ae	2026-12-15	Wake the ring consumer on hosts without a futex
+0313b593c7f7e6d12ddd6a63f0bbdf523ea3072a	b6a8486d97ebc3a98cd72b8a966e532834021298	2026-12-15	0031-ipu-idct-exact-constants
+bd3e1081c32c4c502e6f614874720eeb3791de18	3ad792d7fcf9dac5fefb6ed069eaae5d6c729608	2026-12-15	0030-iop-get-threadman-id-list
+55953ca25eba07e8368c30cabc625afeff76cf62	c6ba4260f5987edd816ef11943baf4496c1a9835	2026-12-15	0029-name-rejected-seeds
+5d3c02a3b9eab6f106df57139fe4cf3d18f71520	e755a2679c2b484d10a60ffc0a79e8da310765f2	2026-12-15	0028-gt3-core-test-bash-from-path
+4d4dea39fe34b65c243ad912f4e3c0aef60919e1	01425a157047cfed12288868244989e99c6bede0	2026-12-15	0027-diagnostics-vu1-registers
+e2fc965ca2775ee0638a502170b7a90d4f2323df	4e09d0c21ce1ece7fbc37eaf7d558cad868f427c	2026-12-15	0026-vu-max-mini-keep-denormals
+7db6b22e9e12231f22588c3fdcedb696b9fdbeba	58c51f2a47a77517d7df8d6e9864c315e0274e22	2026-12-15	0025-dmac-tte-upper-half
+e9938894f940b172d37d0b8746f959242121f655	3bb7e860227bbb28769b4ba14b5b497cf4c7f010	2026-12-15	0024-iop-module-stop-unload
+ee58baf0472395e5d89ef956a97198d686a59ad9	bf84ae19d81bcc59d9794305bf4f6cebe8c3c261	2026-12-15	0023-iop-own-rpc-loop
+f92eaa90bbc43f218050989a292ebd30a05413eb	000c23b45776ee2eda168cc4e84ccdb079fddbb2	2026-12-15	0022-diagnostics-observer
+ba155bcdf0ef996ca53f341bd9ee2dbf3aca2939	0fba36c4281b85f94db1db87700ee8c1551afe21	2026-12-15	0021-fixed-console-clock
+2163a8fed0d195dd4ad2b6053113811aa1514b3e	fb68d3007a5fb7baf5795dfcb143acb194c16986	2026-12-15	0020-elf-overlapping-segments
+9c691dcb2e318695c3641e46394434473ceab499	c154a184d1383f74d54baccbcd628a4ac495c4e8	2026-12-15	0019-isa-inline-namespaces
+8420b79b181483e77ff9f4698a617afba07afcde	ce4e856c7a87bd8f7bdacb06a9c1e016547c14bf	2026-12-15	0018-probe-host-handler
+fd92ea1065ff878a5ba436b13a89fef63cd962af	eb8340a44c8e3feddeeb48822437f3dec54c0cf0	2026-12-15	0015-spu2-one-shot-end-and-endx
+b26f8904b69e5464c17ee99d43f01c54528510e1	a36b00f95f5397fb0b3d73ab2dc8277a132bc90f	2026-12-15	0014-osd-config-language
+4eb91d2e3ded0a4076f4a4b7a086879d9ca8048b	992d35f4d1ea2b712f7fda8a58e21265f4fbc88c	2026-12-15	0013-ee-timer-spin-fast-forward
+b6c3485d32eba58dc0f66a5accfe7e7298a7c2e6	0eb4b9b132b028c803a755b89635795e4c9b4ea7	2026-12-15	0012-gs-skip-render-walk-with-observer
+c845a2eecd2bbe258e7b172bff1fa4c6ba3e0fb6	b1bb195362f9556dbad6780f9f63c3ad80b25903	2026-12-15	0011-vu-vfix-float-clamp
+d9ad54dfcec6b78c5f56bb7f321f0906b4ac2d16	86161775c75872167d04fee1571b5b8512a32cab	2026-12-15	0010-vu1-aot-vector-lane-writes
+6e98cc33a9cb68a3bc7e7cde9c17fd6125f94bd4	a1445d7627c16e1b2fdff734e655a77f4095868f	2026-12-15	0009-vu1-aot-lazy-flags
+68f206309fa1022f59f9dede5eaf68f4f3a2b12e	bc0b90d7016e04c28e3d053c8123d7b3cdb13b1f	2026-12-15	0008-observer-on-render-thread
+6b65064fe18fd27a5443a809f71bd53d8d67089e	5a47dfc322962412753c99b928251a85986e7682	2026-12-15	0007-vu1-aot-vector-flags
+adfe0cabcc45969fe2d79720eb5ee63774a2625b	bf90c14c93358e3e0ac12de1879608f6c692e40a	2026-12-15	0006-vu1-aot-differential-check
+66a15b23089719658284800979023f6eff6f9d4f	3a33f2e3f4b60592b6c9e6920a172a5dd92c83c5	2026-12-15	0005-subsystem-wall-times
+4cff1db617770c321e4a3556b007315a5d1d45ba	3f84211c69d2a2ad6ae041fbb9200e67028e3810	2026-12-15	0004-spu2-reverb-and-mmix-routing
+418390bb5f0f23dc7b3745532edc9b346e19ef38	a839e04f32a9ddfd10cfa9db7090de06ccaf3c5d	2026-12-15	0003-gs-observer-hook
+970f5ba6f58010a21d1f012d8b6d87f174c0feeb	8668721f06741be1a4d3a760ff3e594fd7f5b39d	2026-12-15	0002-ipu-idec-start-code-after-mbai
+36006f7001ed00bfb3db56916ec21c93274874c9	096d8c9f41f58f71833453c12b9a25343900a806	2026-12-08	LoadExecPS2 can start the boot program again and refuses to run from a handler
+33d0d83815be1c7e0fb52e19dd01c08b1273a433	db9a0b3da71d5460a358350fafe4a65edc4b5c66	2026-12-08	LoadExecPS2 starts another executable of the disc, translated by port.sh
+93a6847284640e59fd9ac97b46ccd3bcbf2261d8	4bb6c10c3c14d3b6b400015afb0dd10c25b7a7cc	2026-12-08	A VIF DMA that ends while the VIF is stalled finishes once its data fits the FIFO
+d98d21a2f7d0154f61488e2602fbf1a2862fd40d	be4dabe7826a85365ad12e7161bd353429a1c406	2026-12-08	Merge pull request #49 from sunspedro/vu1-record-jit-programs
+9d9be407fb02b92df09dd84a6f1dc5cbf11316a9	50ad24b5cbe64d05a867a228622305ce1170cf7e	2026-12-08	Merge pull request #48 from sunspedro/vu-clip-flag-order
+1f4f07cdb5b242f4ee7de2821b91da387b5b6ddc	c1591caee0062972874cb9ddbe9e3861cf2e3dd3	2026-12-08	An MWo3 overlay's code runs up to its constructor table
+738d04c2b3c483d5aa796dab873ae4d0011c7cf9	68b1cadae2f6bef36b99606298522ed539682926	2026-12-08	Chain DMA to scratchpad writes the tag first when TTE is set
+adaa97df485c45854b0dfd00ad48bf55929ded2d	6474419e090a22f1d2a58f7f01de7d93168ef151	2026-12-08	An ELF with no section named .text takes its text range from its executable sections
+f203e0e62bc1e7acf6c69297d94d781f31116d3e	49c3d847f905cffc61b7bc6f830d603e2a0db169	2026-12-08	8 4 5 6 on the number row or keypad move the right stick
+e8d5bba6e97ae754c7c13ed05b47f48347ecc6ba	9b1e867130d30b3b68c9ea481f7de931b2fe7b55	2026-12-02	VU1 programs the page compiles on the fly are still reported as missing
+54a9f7785cdbc159cb7b63a06aac09e46e56ee83	67df9212885b85fdedb2941fe72b243b9f39b423	2026-12-03	VU clip flags: FCGET reads the value written last in time, not in program order
+d8a0a452274447b8e1da984bba1a82f7716e3e8f	04e4fbda6d9f4193bfc0f119a3b57ef3a6cfa384	2026-11-12	README: about a dozen games have been tried by now
+1f2689eee344c4091ddf8aae693aa454709cba51	6c47a682b051d070699d82706f67803bd648f79c	2026-11-12	port.sh --quick builds the native runner's game code with -O1
+dedfbf48bd142b15d970d84e9f2df209bccbc854	3f93c121f5b076abf58a69648414f6afdc222bd7	2026-11-12	Arrow keys are the D-pad alone in the native runner, I J K L the left stick
+c8a0f882f317329bfd396a5392a1474c8b27e29d	451f8bc14208118d8a5232bbaaca5f1a822d4776	2026-11-12	The page offers a report to copy when the game halts
+69c300f0f02ee89cf0e7a6933cb679e3e0dbf4f8	9a5d766a7dbc2a0871ccee92ce969bca47d75703	2026-11-12	regress.sh replays recorded runs and names the games that differ
+b35623fcd9f96b2fd2b53b6eeb584c41984629e0	72ce51132d9df37cf5784163562d168bd493acdc	2026-11-12	The page and the windowed runner keep the code and VU1 programs a build lacks for the next one
+3b6859c5ab64badfbfce24201bf051fcb72f25ed	185e0c51fa47a2a8fda86546656f3be0c1b7805c	2026-11-12	sceCdSeek completes later and calls the CD callback
+8c6f0b8710d62611cbb286d4d51c96dd05d967b8	4500b33020cdcd6d1aeaba2221dcc41f418b9cd4	2026-11-12	Calls into a template piece seed its entries
+f5a4a069f42083028dc22c48711648974a024542	175eef53a8e12a9e0e88c654420585d2a29db9c0	2026-11-12	Template code may branch past the end of its piece
+2c7601cfb86a9960cf623ba866a054873b2f4e14	da7fc7c7576224a61516c4901fb60bceed5cb0c0	2026-11-12	mgs_stages takes the stage load address from the disc
+e9aa3fdab46083cfd2b3079a368dddea9c55c5b0	dcd30c3787d678e651a0d7c86a4608a5e35332d0	2026-11-11	README links the Hacker News discussion
+b625c163ea61db4048126cd51ac3fed80685273d	1a3b01446990cc0d511a7e584630037ea1509168	2026-11-11	The interpreter charges the budget where translated code does
+b9ed898cbd1530c925ac2406a72601d406099e15	56b6e798b087d75c9477832da59fcdb25508a4c9	2026-11-11	Window units that start before the window base check from its first word
+e7ce0d12b65ce66bc44ef15e4aee52df98f30566	0489d6d45acc2868b93ccf8386b53e4a4afdbaac	2026-11-11	Merge pull request #33 from reikop/mgs-templates
+f5a0d53739f826a7dbaff3a2be7ede8ec575f837	6e408e32cbcd4cb764e4ba62b84593a0401bb24f	2026-11-11	Overlays from the disc archives, placed and cut by their headers
+1cd38872f01ec90d04a42cb600002d28576f2ac2	8e5d837a8c4fc663758bfb4a3ab79d74522bdc6f	2026-11-11	Delay slot labels are placed after every branch label in the unit
+4a2b79cad429f6134d58ade210d29f25819239a8	75c3cbe7dc13ac426513ebd4d0453a7cd43591eb	2026-11-11	GS captures can dump the textures draws sample
+458963511224c244ee1932c2bf78bb1431895894	2f8cd07641fee24dcaac420639dc0d8fca0813bf	2026-11-11	DMA to and from scratchpad reaches VU memory
+9d86fe3079775ee39aa43023fc0db668c092f3a0	89e21efc1272ca97310ffd69c744f4026c821850	2026-11-02	ELF segments with no file contents outside RAM do not stop the load
+d54763c60b3a3b6ccc45a02c99de71f351101e98	9e923efec7cc77773975d6cbf558454be080189f	2026-11-02	RemoveIntcHandler and RemoveDmacHandler return the handlers left on the cause
+76554ba44166791654b31407b1e466366418599b	(solo docs/media o simplificado)	2026-11-08	Merge pull request #11 from wardbryan3/feature/gt3-bringup
+00fc9c0c93e708b127e90566c9ee0f7143dae51a	374f57339fb8582929afe9a8ab6d0fce0695f39f	2026-10-13	Add experimental GT3 runtime and porting prerequisites
+e026b971324068773eed88bf502437de9e581b6b	6e72c1c979a2f0842bbab432291a19bf30d49ced	2026-10-29	Native window title counts VU1 calls the interpreter runs
+db154749787b4e92b5b823119091f4c77388597e	8569b090a2b59539bb464fe6d45b8237e8905364	2026-10-29	Merge main into macos-metal
+059aac812363e223c43126c9caea31c89d592f4f	f0f3bac6f261b9513d01cb4d7a567fe7c02d3276	2026-10-29	Native window shows per-thread idle time, and the render thread wakes on work outside Linux
+e6114582d29a0eafe581c7616197d4a383c84624	20316ac955c998c346a566e9b4c8d2e9d70301eb	2026-10-29	Native window presents through Metal on macOS and reads its memory use there
+2e252bbd4c2215174b995145f24910075ffe8b25	b673261b0544f22a64f302d0cd8ab1d086293737	2026-10-28	GS frame capture: every draw, transfer and render target of chosen frames
+a05fca876f78111942e2b3c3672157560a756fd6	e51e9f6ad83100104cb57255dc6deda5fd39e2f6	2026-10-28	Syscalls take EE cycles
+a307c776a2a27a0d43a42ba6ad6ca2ca2921578a	1c00aa6f2f87a48977b21b80a26bab64b660f871	2026-10-28	Benchmark from save states, state export and import in the page
+e2fdb49fcef1dae67d726169441488e44842aa2d	5c83f19f8f10817e34f0a9bc727a6f81c3e3f0a7	2026-10-28	Semaphores are found by id without a map lookup
+a510a1aba97fe35483eafb75c400d9377aee5b3f	660bd428f1077f69d95cdcdd74944b58e52669bf	2026-10-28	XFF calls inside a module are direct calls
+2473632772648c98afb999fcfee9d4c284a8de02	af73a3fd25f44a65ebe24c703185043f8681572f	2026-10-28	XFF relocatable modules (Shadow of the Colossus)
+82e74feac31a47650aa6eba9094dad826ae0f72a	7f6e8300a2dd91d32aeb781cf47a9d2d2d8f2256	2026-10-27	Metal Gear Solid 2 and 3: stage code images from STAGE.DAT for the templates
+f758b9fc410f6780ebd955100201da3c44ed308c	d388c06fffb93941246ab9c1b8e8d904e846407b	2026-10-27	Code templates: code a game relinks for each image of an area, translated once
+686d9aa24ffbc29915dbec252ab87d54199f9a2d	2a973d6dfe7d5a06a84dfcdb2eb0cb7db134b9f8	2026-10-27	An EE interpreter for code the translation lacks
+597d19b16c11ef701ce49dce2212404fa1401f40	b1b666e28fb625bcf36c7f07712b84a87412cdf5	2026-10-27	Code windows a game reloads: each image proven unit by unit
+883d903cd9a40567e27279e412b34ccb75575d39	0a075f153f509ac5ee31b585f4a17b0f8816d0e6	2026-10-28	Snapshots copy only the page rows a batch reads
+e1e049b9ad82bce4cd7f3750b70b0fad9c7be14f	edc95dc282ecd986ab03c5e4b69de0353aaa9c32	2026-10-28	Merge pull request #32 from reikop/vu-clip-stalls
+a21c8cdfba00b9cd1740489648e42035088ebc00	a25d4e76da4b6376ebada0874f2cfd1d74ceed24	2026-10-28	Merge pull request #35 from reikop/gpu-own-half
+c481b2a7d9fef9a5a9a8a0598912e92fa8d0ef01	f3cc7f3546cb7762ef351b3418540a12400ff559	2026-10-28	Merge pull request #34 from hemantai1101/fix-sif-dma-quadwords
+f7019293d749efd1eeed50e6e30660ec860b2585	750955a7949ccdaf8a587e3f78e68e3c34ca81c2	2026-10-28	JIT check mode also compares programs without compiled code against the interpreter
+63bd248422b79bae89211c68e277c674a001d524	8309fe86822aab585c4565de893da3fbd8a7e17e	2026-10-28	PS2_SPU2_LEVELS reports voice and stream levels, PS2_SPU2_MUTE silences one of them
+c24341661e2809199a17c5c991467f369b9f30dc	b1fac7782b59a34d385a46bc79200b21775c0b81	2026-10-28	Compiled and JIT VU code leave a branch with a branch in its delay slot to the interpreter
+309e03f2bc9ea7c0bc85f37fce3b4b91fd9f5dea	1a972beeb804aa6b8123c6bcd7d6c8bb6fec30e0	2026-10-28	IOP timers started by SetTimerMode raise their interrupt, with GetTimerStatus, and states record the timer mode
+fe2a4ef97d46be8695304ed113d1d87e6fb73cc7	933ae60aca3a1a3ced5cc70174377e101c162766	2026-10-28	SPU2 STATX reads clear for a moment after a core is enabled
+fe115966b2f577e045668cc9099aa20b4a584c81	c2f44c4fbbf78813edcada680f4d4b93e671800e	2026-10-28	Crop the display by how far a game moves it below the video mode's first line
+8003c5a194b2ec78b615930e3ba81a0ae45de6b2	0b90f3c6f805eeb43828a3e38ebfbfb7c047e2f8	2026-10-28	PS2_TRACE_PAD prints controller transfers
+0d720931ee5a9ad947af1d98771859f8238d5fd1	421638dc538786a07ab97acba8513f6f24f2380b	2026-10-28	port.sh takes BIN/CUE images and archives holding them
+a75fcdd11450f4b070bd4cbf7a314ae019dae543	8517eb07c0857de487fe4dadeb2119109853e349	2026-10-28	Show only the lines the video mode displays, and trace SMODE2 and DISPLAY
+8ebb09b15f061c356ca321de8c58567df3122ff6	b4559ed8e0ec78d5a9c8a10c6b096383e7fdeffd	2026-10-28	Load ELF segments placed in scratchpad, and use the synchronous FILEIO protocol for FILEIO before 2.0
+46c1f72e6b8ef41c288f4c00bd6a098dcbdcbb42	16a71205b1ca6003e9ad7b9291f2f151aafe1058	2026-10-27	Scratchpad DMA interleave mode
+6ac2d115662eab1ebd1f30b1c87958386fa223d4	455c2a2dd9570c6d3fcb6fcb864986d7d1523c23	2026-10-27	VU FMOR and FSOR OR the flags into the register instead of testing for all ones
+7812d211aa16dc664429081189c205b3fa3a9e48	c05d6934eb5a283f0288070d01b1b71678b8151f	2026-10-27	16-bit sprites that read the other half of their word read the batch copy
+857356a4434170be6acaa3d21c567a291b00d824	422899eff49cc31451fbe12344153ecc63127780	2026-10-27	EE to IOP SIF DMA moves whole quadwords
+701d64bb34d94d5f41057092c159ca6b101abc21	3c955395bcc0fb96bad7740112a8918eaa6467b4	2026-10-27	Clip flags count the cycles the VU waits on results
+507fe38f6a4c437132f5f5f8ad754c44bee79952	18dcfcea5db885b6ac1b57ba7265d19fd5924353	2026-10-26	ReferThreadStatus of a thread that is gone returns 0
+5bcd5fe3aa65ddf5abeed7b56f8b00f45290b5c1	83e56328facd764de5555d7d6f4a6fede9f1ef08	2026-10-26	modload LoadStartModule, StartModule and LoadModuleBuffer
+8cb3a92d9c072abaff4f4c1a5009333441893d78	0aaf811cb9ab18f3420b5bfdbbcffc9187488d5e	2026-10-26	An IOP DMA stopped by clearing its start bit never completes
+75ccb0b2afa519468fa20eb1cfbc4f1fca16c96f	84ed4a67527f59c4ca09f9cc5826b3be26a6920d	2026-10-27	GS FINISH events wait until the game has acknowledged the last one
+ca2818ac992c66841118c3ff9a15f06d832187ac	9488afb5bcdd14f022d743a2f2eedf67c8d13522	2026-10-26	Scratchpad DMA honours interleave mode
+32dd7da6beb5bf74f803c43ee41449846aaf100b	679bcf454a4d7174d9d8d42d771a176172d6472c	2026-10-27	TOP and ITOP are kept per unit
+b7371e86bee59358e155918fbe90479106d5dc96	a31c9c62b8e32733730eda515e4ebf28d4efea23	2026-10-26	FSSET takes effect after the upper instruction of its pair
+79d8eab9b7f8ceac667aa3ac04de49b8829f5f0b	96ba3e2855d882d4db9d6f1848a618b75ce74a4c	2026-10-26	Invite a friend to watch and play as player 2, with the page options in a menu
+c89f518afc480ff3b003ecf574da38221343f089	80f9205f71fff84fb66bfbc38299414720c0c091	2026-10-26	Touch controls scale with the screen and the bar scrolls instead of widening the page
+8853b4f7ac319a1b82e57dd5c522743915159df9	bedba9a9bc6b573476adf6862eb222a2c84dc981	2026-10-26	Merge pull request #25 from riccardogiorato/web-fxaa
+9691c8dce051730709d114587021591109269699	5d6693c750ec78ec5e93dc167f0175d225debe51	2026-10-26	Merge pull request #24 from riccardogiorato/web-quicksave
+67ab9a508112e8b20b0732a2131bffd14da23056	60b7a11d9bb3d4d047299cd353e54b9219523457	2026-10-26	Merge pull request #31 from reikop/web-pad
+439a417947a15afe2ff3932ca0e16c235382be66	347bddbe80b917a357ea4e013e1be0b5ae2e202d	2026-10-26	Merge pull request #29 from reikop/gpu-upload-cache
+e02613ee9aa29b16483db024c570035e23bd33aa	5e495da2edbcb027d231a64b2c2cafe5f8263c2b	2026-10-26	Merge pull request #27 from tatarianBarbarian/fix/iop-suspendintr-spu2-dma
+19de8d60bd28cca9d3b5f82e9b4583303c8bdca1	27fe1ff528103b023f287441137721b6b3af8875	2026-10-26	VU0 macro arithmetic sets the MAC and status flags
+6a835d069f6c578d424be42ef1b3d5f4c008241e	eac70b834a84e1add8bbb84ce536cb8cac3be722	2026-10-26	A picker for which gamepad is player 1
+681487cfca25d41f6809c4a6be5a76cc909ebdb3	64582ff5f41c10627b95c01f920ec923cb7d35b8	2026-10-26	Scripted presses let go of the pad after the last one
+b837b2e096fa028ab2311f3aea9b2558bec30735	fcf37c8ef9aeb9fb4d8c99ea6283e5caba491a8e	2026-10-26	The GPU upload cache keeps taking new images once its ring wraps
+7994fcef75d9d3bb924fae4d28b16349b2e8877b	c8829836c4247ac0873e55e7779058b57dd905db	2026-10-25	iop: run SPU2 tick and DMA done jobs during CpuSuspendIntr
+a62921a3d708eaf278c4bd8975741de0561265d4	968c3e876e77495d766a6957ae06216f842edba5	2026-10-24	Quick saves in the web shell, without a build step
+39b6ac08cf95ac5d67bb65f7b675cdc0c245c909	509f2f49aeb5deaddfa652349bdbeea01eebded5	2026-10-24	Edge antialiasing in the web shell's blit shader
+333999564ad0fe84f24b504416869dc182404a61	1c9cd7aecfaaf95120d764c3f6493a5be9cb11b3	2026-10-24	Merge pull request #20 from dushky/downhill-domination
+a99f16431bd070028fa082e418ca331a0b94c19c	1ce797899bcae1d1eded61d13059a569d430be2b	2026-10-24	Merge pull request #22 from sennett-lau/fix/overlay-code-discovery
+66fae29781b93f2775e702e2f5b999568a18c2f6	6b221e99aef77ff1731ef78cb49a10ea5c7a5436	2026-10-24	Merge pull request #18 from hemantai1101/fix-path3-mask
+5759b6431b03c2affca500bae14c7c81c1e196d1	(solo docs/media o simplificado)	2026-10-24	Merge pull request #19 from hemantai1101/fix-load-iop-heap
+0a39d8270a8fc0a360347db270e56c3c7499782a	cac45d7461d9ca31daf01276c18f5dec8c18abae	2026-10-24	fix: dispatch fallthroughs that have no generated label
+e20fcd231b512f74ff956fcd34f556b67569a4c9	74cc70dac9e896408a205d4eb17c8cd7bdd65f38	2026-10-24	fix: discover address-taken functions with external tail calls
+3c6a2386e4025af97c98476ac27f41dcd80f8251	c93c56e383b1b6f7252b03e1b29a99492ee1f235	2026-10-24	fix: exclude uninitialized executable memory from static code
+bee403d3c6bd9f9630aba28878f4a6c6b28aedad	651d754f642861cb4a4036eb1c3d786b3cbd00ad	2026-10-23	VIF1_STAT.FDR turns the FIFO around, and it reads as full for a GS download
+4a6de4402858037a12d1fa21f2cdfd025949ec3b	a1a11ec9153b2b1344d90c67e58134c231a5cda8	2026-10-23	A VIF reset keeps ROW and COL
+a940c948e2bcfba84ef7d5aa8431e2014437dd9e	d9932139362064fc1e4bb4af5afdff71f41603cc	2026-10-23	A GS reset through CSR clears the drawing environment, SCANMSK included
+5a0018e52cc550dfacd58e627cd7f97a898663a4	bd75e19e34a6392ed2a01b130433c86d68755c78	2026-10-23	HLE RPC servers answer after about an IOP call's latency, not at once
+2a3ffc56fc7e9806007e9a04a2456ec195339146	accf9a5a4097b30a1844437142194ae6bfac769f	2026-10-23	A thread that returns from its entry function exits as with ExitThread
+7ef5126de303e1a89c8e1bf78db523118c1614fa	9f44dc37e09a54bb72799526f227d3fee8769413	2026-10-22	sceSifLoadIopHeap reads the file into IOP memory
+e615191e0ac4bae119cb1c4f9d4cd4e9618fb2e2	d0e7f6a1fa2f93585d97672925dcb1d8ea273bda	2026-10-22	PATH3 data waits while VIF1's MSKPATH3 masks it
+6526f4803d98e10de50bea3af104a4d26e9df033	e2d9517224673ee0f7be36a638fa40158ac0cda0	2026-10-19	PCSX2 patches that write new code outside the executable join it as a segment
+c0f476e6af948763c5269f55ade4ae4f9a74ab2b	9f611aa2f7f0f42da314614398f941d6966521cb	2026-10-18	A 16:9 setting, and PCSX2 patch files applied when porting
+1e7d60fdbf8b55d3b61134c67cbd4e7cf04c296b	846bc520521013b1d2261048f382d551230589a0	2026-10-18	--axis holds override the stick of scripted presses
+72aa990148542791353f3d9e98b6bd739a8d7468	(solo docs/media o simplificado)	2026-10-18	Merge the rest of pull request #13 from riccardogiorato/code-windows
+b3e328fe8b79552bf12baa08f7fd10e4bf561a11	e3bcce18cc04c5405736a6892c58e791f2f5d373	2026-10-18	AOT VU code keeps the delayed operand only around the branches that read it
+2b934d38ecd62613f26af1a4f91063240cd270c6	d11bc2f5b4c935b83d1b3f112c207a6325c48e7a	2026-10-18	VU programs that never read flags skip them at exit again, as before the delay fix
+18ad888d1af08b73c5323365ec25a504958061e5	d99f29572b530e1eeb0ea4d98468b8843e4f39f3	2026-10-18	The branch VI delay holds for conditional branches only, not JR and JALR
+1d771ff90950ea0a22edcb1eaec8250b82ae0568	836b433ee581c096d016e6239ff35ddd40f21cba	2026-10-18	GS and GIF trace switches are read once, not on every register write
+e3727791b6e3fd0802f762caaee2e32b7462636d	48287f8bf4a041c7409ac9bc70a3ed462f096ecc	2026-10-18	PS2_VU_INTERPRET forces the interpreter again, and PS2_VU_JIT=0 keeps the compiled programs
+537b4c0670cf581f296560a350ed07dd870341b9	61192688d6883b1e36085d360f852afbdef5c3bd	2026-10-18	--axis rejects a stick name it does not know
+898520889bf918dca21a839923227be634e00abf	3ed9b6e92b336794f9f3a0bcc44193a04533c75b	2026-10-18	SNR2 modules check all their words again, and the window override is read once
+3c9ce7b4fcf7785399eea12ebe2a83e74f5586bb	6a81127c51df8fb18c96b103d1b929f5a19e7c52	2026-10-18	thvpool: waiters get blocks of their own size, and pools go in save states
+e44a278f0f9c5aab3bddd1fed67272d3fb34adb7	663f7b2024d7527a50caf3bcefc100061570a3f3	2026-10-18	Merge pull request #13 from riccardogiorato/code-windows
+fb18dd15c6a0383946efd7cd8103ded7dea63919	(solo docs/media o simplificado)	2026-10-18	Merge upstream main and retain KH2 VU correctness fixes
+7b6b6043d418d95ff5954834e72bf8908e05f7bc	17140457547f54c1ba2d8817c6db16a7f6460b30	2026-10-18	Fix VU branch operand delay and preserve flags at program exit
+4b9b05a932b06cd075f1849b4403585174cb19f5	1429737b68fed64c6962e736a870e9d715483493	2026-10-18	Analog stick holds for scripted runs, and a halt the page shows
+d18fc7fab4063a8d0181e379da46b8fc323678ec	78649ca23e8287d29baea0766bdf3a80b8daab8a	2026-10-17	VU1 programs run interpreted until their compile is proven
+39a3ea7f0d359df604352ca25f74ae09217e0d9c	3c770ea7ba1ba051c179ede48919b822eafaa404	2026-10-17	serve.py: serve files under subdirectories
+2751ff3239da0fb7adebea7438c23136ec3a8d23	e8cb37f8e2c712541ef10f5ff30b7cce184a4e0d	2026-10-17	Porting tools: compiled VU programs proven against the interpreter
+1b557885e0c2c01aa9ced7a3f699aad113cec7b3	223f02a3e8cc1bbed4f241085c046c8cc9c8d5da	2026-10-17	serve.py: let the game server listen on a chosen host
+6246b0e9638c7c3a6b37815202328d148ca0be3b	2253a96c7d44d1351e19b93848abdc294fcc397f	2026-10-17	Entry points the windows call in the program, and no stale unit files
+c628ae843209f6e4cef34ec04efb6267a1618882	05a4c30a003e1a60433c74e556162be20b1e3e3d	2026-10-16	Scripted presses can push the left stick
+c96ec47cb69c30631dbb4d2167c0fbee86132355	97eea523dd266bbfdf85b84d3d192f1532e34316	2026-10-16	VU1 JIT: match the AOT code and its speed
+426d46f9a34c3bd07811acec5443600af4210f01	028b3b124318dfc7a401d90a25bbcb30428b1d33	2026-10-15	Revert the IOP pool, SIF RPC and DMA CHCR changes
+d17433bee3636dd88a5e0dc8792829adf3d5d5fc	4c298b47a1de9ee5c129a48234de4e590f539d55	2026-10-15	DMA: a CHCR write to a running channel only stops it
+382b6c6b5be3d7cf05772049f94aca001078e34b	f12141ae69ebc042e90ff581d46028e17fdcde52	2026-10-15	SIF RPC: serve modules that run their own request loop
+93b8a586b64112fba48242470fbe91329b49057c	6823c6b0b491ac1ed33074152744e1ae4c0041b3	2026-10-15	IOP: variable-length memory pools
+29b0c8508f1344ad58d82ee107b49f2f73692b99	0028c1dfb924a88ace99c16c782bae44e9ba1153	2026-10-15	A module instance in place checks one word, not all of them
+457308c7f679888a18104bef9e6dfdd771808b78	90bea7b080c9922c4bcd1e21feb6131819b08049	2026-10-15	Translate the code windows a game rewrites
+b24ac49f78d881b37d87f31873304d13164998b4	cb9daadcfce1302c478db034a265c582f75e07d3	2026-10-15	Trace the SIF DMA descriptors a guest queues
+4594bc7221e4f09faf82373fb79ef716bd0c64b4	43b279047032a861cb86f2f56ce1f136cc35d819	2026-10-15	A write watchpoint for porting work
+cb1d8a6dc15978cc03de82e270da46420957b9ed	2e1493e6aa69e5d5be520d4ad3e14e3adaaa01b3	2026-10-15	IOP: implement thvpool, the kernel's variable pool library
+5fdb9d2214f29c711c2acdb8e972d469f47d2d19	5f75845a05dbd6b2204bb1287f0895d02a376e13	2026-10-15	scripts/cxx.sh: survive hosts with no versioned clang++ under pipefail
+ebf86d3b8fa915d38cb070bfd70b6b41669816d5	c578d75b7a2be810dfbd7ed4e0540e12dfc9d79d	2026-10-15	Follow saved-register addresses further to find pointer-only methods
+f3a550b797de04b6380394e52532c03902bb03c4	54a09fa662953aaad6631ea7258a3bbcf47dc403	2026-10-14	SPU2: report DMA ready in STATX when idle
+c033419e032a5ad0d3f1428bfcc0dcfb5f4ab67f	82ec9527b8e6694fbfec9b83082f194088ff1bc2	2026-10-14	Answer the FILEIO init call with the IOP image version
+e045476498e37c8223d0c904f06b62a6af0884ce	099a809d5918d2a9e27695d97ef12039b41da24c	2026-10-14	VU: delay Q by the divider latency, counting pipeline stalls
+b7f961daaff387fd7e6afee112211236344de1b1	580be7cfa7f3b40ea97bdf67881f02a68a4aab45	2026-10-14	VU: end a program on a branch at the branch target
+ea6380a8d945cc79497c9fd123c3f3bb8d8b97b0	9a8bf9168f0ca3e048e8938cd1ee3b877313b967	2026-10-14	Show latched INTC bits only to reads made with interrupts enabled
+022f0c8047748466e66a1ecae1784e163f9abe3f	a560360db942d6cc8bc66247f7d15701e2912cb5	2026-10-14	Judge timer events at their scheduled time and hold the count before an overdue one
+dfc08d6e5dc9842ae8169fb24793f49737f28a95	3e37799beaea3f9aa371861db787e89f7b478de8	2026-10-14	SIO2: flag a missing device by command slot and answer pads only on their address
+f2e7c51ab7af01c32eca86784171a4d7d06d2a92	01377fef56bbde15c45e20673db5713662051c85	2026-10-14	Number EE semaphores from 0 like the BIOS
+5e0efca10a35b18d68b1dafb536c70c963361f2f	6c495712c8366c83776e66387c9e3d33ec303966	2026-10-14	Pick the FILEIO protocol from the reboot image and fail devctl on absent devices
+3082f0e5d9e52a84a253d16dd02acea4039934ed	c9f1e46df1817d16513a45960207eeb333ebb482	2026-10-14	eerecomp: treat stack frame setups after a return as function entries
+a02cdd56a8ab5077724da2b5ff8ca683024d7cf4	56ef19f9f99a2efc8aef421aad4b5efbe3cfb948	2026-10-13	Keep save states loadable with the SPU2 output rings
+00ddcd97844617f84fa473c49b382d2042c7cfeb	57e3c163c1358c460fd12be5767c3143c72361af	2026-10-13	Merge pull request #7 from Xoviec/burnout3-runtime
+a62a935a50902effb0cb9b36e2905a12c371fae5	9b7a9b72aa3f7c2dd6e8d5cf272c8150d5507a77	2026-10-13	Merge pull request #6 from Xoviec/macos-build
+a85a2b80f03ebece4ee5f92d098e9ac54138a260	a9f29ecadd8209eecbfb44541321ead5f949efef	2026-10-14	Bring up Burnout 3 Takedown to its front-end menus
+8281f0c5a85355ce7fa03a33f441a61c64b1c932	cee5d7327f67ed1545b2e7c7082bb8b650a527f4	2026-10-14	Build on macOS on Apple silicon
+c3676702926469ec9905354c22728ea362dfa560	988a7ab70c994177f88aefaf35a329aad462ca2b	2026-10-14	Support a second controller
+f9dd4f6db091c7532fde39b3e325f7e9b344e87a	b78d6c058593f8d78a3d4c807ce73c9f620c6c3c	2026-10-14	Pick a C++ compiler that has <format>
+b6482fb4b3e89657917b664f829f20307e1899c1	7f0596788a5409486c6323a03ca2a1a4a0c6b9aa	2026-10-13	README: describe the project as static recompilation with an emulated console
+6a73bc4dc344cff55d401bff9385dcb6d5180400	0e05b6bdd65fdab9e7f938194bceaa2b083efbdc	2026-10-13	Keep save states loadable with the MFIFO and ENDX changes
+02c30f317ded0224e027be74db8196c485dbae99	78e668a6ea8ce17cc41c55affa23468461f347d9	2026-10-12	Clear ENDX per half and latch it on block leave
+3634d4c707afde0741209f94eb442f72cd89a109	6ae797a849bb13890dbeefa97d82cd9dc7fefa78	2026-10-12	Emulate the DMAC's MFIFO mode for VIF1
+8e5fa5264779a97536920dbecc425c1ff1bd575b	c6ff475667162cda3925da88cb40f245547efc21	2026-10-12	Ask the EE for an RPC end command on IOP-to-EE calls
+4433a2bf1f7a36e630103ea97b7c590765a4a6fc	cf4235d56803ccd834a6f6ecd7346bea75c754db	2026-10-12	Fail Deci2Call requests the way a retail console does
+1b4808793a12c45125262fd2d5f50a9ec9f7c020	1d336fe112c7ec4500c26d4e9cfeabaa357408a1	2026-10-12	port.sh: --native-only builds the native runner without Emscripten
+a818ab9ebe7ffb579d59b70466c9bcda1ed4ce3c	967a65cb8b6351b45735ceaa3c74133bb3d77681	2026-10-12	README: VU floats follow PS2 special values, not bit-exact arithmetic
+780f869365974f1d7ddd6bd3ff87d13124c9dca7	26412d0b2292bec3f84432b96222be8dd68e2142	2026-10-12	GS: large batches sample textures decoded to plain RGBA
+7b27f04230a1f0fa8496e1b6f834a01dc0b29e5e	9d887b031ef2085c466b09e97277c28e11b31f9e	2026-10-12	Web build: game names with spaces
+a6acd8d0f6c373bf528a24c58d329ed4b5eb6cf3	43a80624f8f30b869e6c74819066c0d6bda3c8a7	2026-10-12	GS: small reads of the frame between TEXFLUSHes share one batch
+e40e9c576a02c9f893499622a034758b9cf0e706	6551bccc7d072bd15c0a28dc9e272254e150f6d7	2026-10-12	Pads: stronger vibration at low motor values, steadier updates
+345242de0877278887509b36d7415a4838e957bf	55d26284bbb0b7363f4a8cd02205525b28d7e483	2026-10-12	GS: copies for self-sampling batches cover only the pages they draw
+24695ec94f469baedb2238232104d02dcda11857	5820a9ac2d91f8357b6d275783328f2902ad38bf	2026-10-12	GS: depth and destination alpha tests before texturing
+331f9d5abaf1ab2466a524d5a16054691b437f29	b3bb71d1e9e724ea7894a7afc151a5fa9065e7cc	2026-10-12	Pads: vibration and analog trigger pressure
+c3d3f646349f9ea48c856b249551ed9a224e9d2f	bf109778bada4a9b990612359b4b5809fb3a2d79	2026-10-12	Native window: emulation, VU1 and GS on their own threads
+c9e8af4a0a1eadeb24e48f02558c0aa81923c7d0	da9645e37b5df6bf56c433c0b0474289963fc059	2026-10-12	Debugging aid: PS2_GPU_PROFILE times every GPU dispatch
+2b05e39dae813575aa286b5fd5920a6fbf1b7e3a	b0db9690281765d4736e7f60260aed702adf7e2a	2026-10-12	GS: effects that sample what they draw read a copy of it
+e778cdbf177d5890263af70a469a3766d5318141	6066ca7a7daf782f4c1baea207293d3675219c97	2026-10-12	Web: repeated GS downloads answer from the last result
+1066c9eea78c2adb0cb2b947a24f7f7d7a4117bc	f94c87f6e12e1418ae062f12b2a1f9e0f5a6f348	2026-10-12	Web: disc reads wait in emulated time instead of blocking
+17a5eee43eb013d43f26ace6dbff5139e5e8043c	fd489a09ece54d2e90188f96626de4615d4dcd44	2026-10-11	GS downloads: one request per DMA block, only the pages it reads
+a7f3c5aa3ebcd55fa385269f0245eb2f132b27c3	1f131a69085e37742d1094e6da4f9e9d43e6fa6e	2026-10-10	Translate SN Systems SNR2 relocatable modules
+8df8669f89c93b3424ff4e2d2da3d04813b0bf98	106c811520cec8210e266f863dbaf0e33eef840f	2026-10-10	EE kernel: SetVSyncFlag writes once and reports GS CSR
+94d4dba3e065f58875a2835affe529bfa4d9040c	63080a5a4fa32938e2e298c4adbcda0c607cc892	2026-10-10	Recompiler: seed functions across the whole .text section
+123a8c627cc44e6ed7316519f15d597412341dbf	96cb08a3be38f50dbcbc2987cb41ecb89bf8cd33	2026-10-10	Recompiler: entries for computed branch tables
+a57291fe7d5bca29071732d84b095d5547b3d345	2f854d288909c68a3fc904da0f8eea962e56c33f	2026-10-10	SIF: EE DMA reports in progress for a short time
+9913c70036d9319382712f2fe1cae4c4c17f132a	1c598b835331e112e9ac12e24b0198f6b3ec1c85	2026-10-10	EE: NTSC HBLANK period
+be986f73c68307ebc83982afa3d742d3efad75a8	e41ede40d5d966db90df362e3d6bbe9609ad3d49	2026-10-10	IOP: hard timer counters
+164409a187904fc486bb2b0679df1ab701d8fc8f	e72295715b6884b7ccbc2bc124b397d5cc2f069a	2026-10-10	IOP: relink HLE imports after loading a state
+2ac268e1373d168d93e82df3f567dc5597cec0f8	6d42e2bb1d3923e4748ba9e43771db64d4f35da5	2026-10-10	GPU: upscaled sprites cover whole native pixels
+22cc07265724256fbc0ba39484faa0f2c70d460c	ab55eceb02d20d66ea59cfc0e9e058c3e2b3ecc2	2026-10-10	SIO2: flag a missing device per port in the transfer status
+2540e3cf9b8852b3da6c39241b5175b3b58baa87	55965ccaba75150948cdc603c270225c0701ce2d	2026-10-10	port.sh: explore with an empty memory card in slot 1
+82f995e4e30795d7b4d3456eaea91aef50b9b395	a59e4f119bb80a652ff4c25a5a267316a0c1c23c	2026-10-10	GS: raise a pending interrupt when IMR unmasks it
+ee81a3bc730362f74979a414ec6608e021aaa6ba	22a93a89dde783259302b492725dd10c867ca1cb	2026-10-10	IOP: report the LOADFILE version of the game's IOPRP image
+9be87f1e14286ce8d750863d1a5aede13576c387	(solo docs/media o simplificado)	2026-10-10	README: open the preview on the Gran Turismo 4 title screen
+d2064edb811f46599333c3895daa09be9428d926	31fd8b17a45e93603cab1c5af7588fd4f4e203d4	2026-10-10	README: Gran Turismo 4 recording
+78d79d4c75829120e0f356ecf9c7a80feec8f988	78d79d4c75829120e0f356ecf9c7a80feec8f988	2026-10-10	GPU: decide the fill rule per triangle on the CPU
+7e2284e5f7585847d42026b450f3e46bedbac917	7e2284e5f7585847d42026b450f3e46bedbac917	2026-10-10	GPU: bounding boxes start at the first covered sample
+d87a21cbe39dc58f728960917b58749d31452061	d87a21cbe39dc58f728960917b58749d31452061	2026-10-10	Web: present a frame only after the previous one reached the screen
+bc7d685264decc05ca07a7775247c6b103aabf42	bc7d685264decc05ca07a7775247c6b103aabf42	2026-10-10	GS: top-left fill rule for triangle edges
+adc5aa27540cac21ae2714c2394a456a7bc612b5	adc5aa27540cac21ae2714c2394a456a7bc612b5	2026-10-10	vurecomp: also compile likely JR targets
+a4d825a74c134cb6ef13e0fe834568483067096d	a4d825a74c134cb6ef13e0fe834568483067096d	2026-10-10	GPU: fewer batch splits for texture hazards
+7d5735c487d84dd6f03d948f77f43e43f543086a	7d5735c487d84dd6f03d948f77f43e43f543086a	2026-10-10	VU1 programs: leave JR to the program loop
+b2e45ced9d3ccced4c5d1cae0a4943457cb71684	b2e45ced9d3ccced4c5d1cae0a4943457cb71684	2026-10-10	GPU: reuse primitive setup until GS state changes
+6194c83e66c621cd3964250855f00c318d4ad0b0	6194c83e66c621cd3964250855f00c318d4ad0b0	2026-10-10	Vectorize ITOF and FTOI in compiled VU1 programs
+6f589ee8425aac4c4a30ccaa765bb8e08caef985	6f589ee8425aac4c4a30ccaa765bb8e08caef985	2026-10-10	VU1 programs: integer registers in locals, smaller jump dispatch
+20587565bd2debf049462b844efaeaebb378c431	20587565bd2debf049462b844efaeaebb378c431	2026-10-10	Run chained VU1 programs in a loop
+0a503f44fa6624a951e27c009f4ac6792ed5e381	0a503f44fa6624a951e27c009f4ac6792ed5e381	2026-10-09	Reuse VU1 program lookups across microcode uploads
+c7a7b28f58cc2c6581e7903bf9df5e2dbc0460f8	c7a7b28f58cc2c6581e7903bf9df5e2dbc0460f8	2026-10-09	Specialize VIF unpack per format
+ca8e22dff30b5ba949b0190c6ff100cf16bee74d	ca8e22dff30b5ba949b0190c6ff100cf16bee74d	2026-10-09	Savestates on the web: ?state=file, GS state on the render thread
+463b934a8ba4be428b37a7602ec6e565f2f0abc6	463b934a8ba4be428b37a7602ec6e565f2f0abc6	2026-10-09	Savestates: --save-state frame:file and --load-state file
+78ec45da78463aaa57b5f916bfb6f12287202a96	78ec45da78463aaa57b5f916bfb6f12287202a96	2026-10-09	VU1: record subroutine programs, skip identical microcode uploads
+98d36260c62966784a4e3bea5bbb893c8e7192d1	98d36260c62966784a4e3bea5bbb893c8e7192d1	2026-10-09	GS: copy sprites read the native texel in every sample layer
+9a01cee8c86a9a31b38f0cf106d16fd5073d5fd3	9a01cee8c86a9a31b38f0cf106d16fd5073d5fd3	2026-10-09	README: how it works, the second game, porting your own
+74d4c0f21c54765d15f9d10b3d380aa8ba1f62e5	74d4c0f21c54765d15f9d10b3d380aa8ba1f62e5	2026-10-09	port.sh: from a disc image to a web page in one script
+ebb089dfb387f6b480fd06ea1de62e6bfdeb3df6	ebb089dfb387f6b480fd06ea1de62e6bfdeb3df6	2026-10-09	Boot like the BIOS: cdrom0 argv0, SetupThread args, modules from memory
+6c82246ee642f7478c3983e92263c62541e81381	6c82246ee642f7478c3983e92263c62541e81381	2026-10-09	IOP: hardware timers, GetSystemTimeLow and strtok
+047b35c1567cf65b6a2d6745a870aa9c19458ec1	047b35c1567cf65b6a2d6745a870aa9c19458ec1	2026-10-09	DMA: fromSPR destination chain mode
+62df644c238a12c3dc29bb1648c70ece0ee5b493	62df644c238a12c3dc29bb1648c70ece0ee5b493	2026-10-09	VU: clip flags are readable three instructions after CLIP
+5f60c898de05cfd3ce11b3b663ac4ef3b0132cf1	5f60c898de05cfd3ce11b3b663ac4ef3b0132cf1	2026-10-09	eerecomp: continue past the delay slot when a branch ends a unit
+34b627da97a1681f083c14cf38279d9770b99cf0	34b627da97a1681f083c14cf38279d9770b99cf0	2026-10-09	Memory card in slot 1
+06468becca0d00f7772f2aeaea401d48b75032de	06468becca0d00f7772f2aeaea401d48b75032de	2026-10-09	gs: upload about 60% less data per frame
+c4ed5de074e9dcd5cb313d5a59a0a562dd039c82	c4ed5de074e9dcd5cb313d5a59a0a562dd039c82	2026-10-09	gs: faster raster at higher internal resolutions
+c00e26db16ab8fed7d0bd265e2e18015d5a9f348	c00e26db16ab8fed7d0bd265e2e18015d5a9f348	2026-10-09	web: pass canvas resizes to the GS after the game starts
+c2b1a68ed94e882821182c0218a4deb26f848c54	c2b1a68ed94e882821182c0218a4deb26f848c54	2026-10-09	vu: compile VU1 programs to WebAssembly at runtime
+69166092fd6c9a19bd06cfdc2c663addd26c33d9	69166092fd6c9a19bd06cfdc2c663addd26c33d9	2026-10-09	web: fullscreen mode (button, F key, double click)
+944de342165588128d23d6bb0a09d12e3e637a97	944de342165588128d23d6bb0a09d12e3e637a97	2026-10-09	GS: one thread per sample when upscaling, PS2_TIME frame timer
+37c8d755ff11751297d318c411d0610c07cc60da	37c8d755ff11751297d318c411d0610c07cc60da	2026-10-09	GS: internal resolution scale (PS2_SCALE 1-3)
+dd2b01a024c45ade3d1eed1cbb340bf0cd7affec	dd2b01a024c45ade3d1eed1cbb340bf0cd7affec	2026-10-09	Present with sharp bilinear scaling
+8aac181f1ad22a35ddbc30bdefa38d109685ee02	8aac181f1ad22a35ddbc30bdefa38d109685ee02	2026-10-09	web: collect unrecorded VU1 programs while playing
+e21495c4f78bada9b4c1b025e4305cddaf84223d	e21495c4f78bada9b4c1b025e4305cddaf84223d	2026-10-09	web: show unpacked megabytes while the game data downloads
+4693f1e63220679204c855a10b1ed1638cf6163a	4693f1e63220679204c855a10b1ed1638cf6163a	2026-10-09	web: run VIF1 and VU1 on a thread of their own
+fe0b3a71e305e8dbda1bbec0d1b0cfe1d8ee0304	fe0b3a71e305e8dbda1bbec0d1b0cfe1d8ee0304	2026-10-09	web: read the disc asynchronously with read-ahead, serve gzip
+c49985c752605790c81d22f3e8a567c58468520f	c49985c752605790c81d22f3e8a567c58468520f	2026-10-09	web: touch controls for phones and a browser feature check
+09fde8b5e96996c52c5fa22cd3b5309508df37aa	09fde8b5e96996c52c5fa22cd3b5309508df37aa	2026-10-09	web: explain on the start screen when WebGPU is missing or on the CPU
+faee7d501239eaf8612149ad368b30e8773176a9	faee7d501239eaf8612149ad368b30e8773176a9	2026-10-09	web: keep Firefox off the WebGPU canvas, fix arrow keys
+1785aaf6aada245aca093a902924d29f2b1bb2d9	1785aaf6aada245aca093a902924d29f2b1bb2d9	2026-10-09	web: run the GS on the page thread and the emulation in a worker
+e15fb1bf5b22e4dd950a37d99e2dbab841352659	e15fb1bf5b22e4dd950a37d99e2dbab841352659	2026-10-08	web: copy frames to the 2D canvas without waiting for the GPU
+c6f3a0fe6c854558d4cd360b70feffbfa7a54e40	c6f3a0fe6c854558d4cd360b70feffbfa7a54e40	2026-10-08	web: pick a GPU that can draw to the page
+7f5d565babc7b6ae8b57ae4868fe01196c22d45f	7f5d565babc7b6ae8b57ae4868fe01196c22d45f	2026-10-08	vu: cheaper float normalization in recompiled VU1 code
+1050b99b593afb8378114864512aa1d52167b919	1050b99b593afb8378114864512aa1d52167b919	2026-10-08	web: run the recompiled game in the browser
+9bf719be36d4bfee786142290e501bbf329da232	9bf719be36d4bfee786142290e501bbf329da232	2026-10-08	Blend interlaced fields, follow SetGsCrt for the field rate, show load
+a7c8e5dbea1b9bafb7a09cdd70da98941f703423	a7c8e5dbea1b9bafb7a09cdd70da98941f703423	2026-10-08	Fix runaway SPU2 ticking and pace the window on the audio clock
+2032516c682236c09d7a8af3a77836ced13be2f4	2032516c682236c09d7a8af3a77836ced13be2f4	2026-10-08	spu2: render a voice's whole batch in one call
+05659df0b8a7a2420f91f2be0cefe3e363da87a5	05659df0b8a7a2420f91f2be0cefe3e363da87a5	2026-10-08	gs: present straight to a WebGPU surface
+430f3f0d28f81887c098312b5cfd4a918b8c65cb	430f3f0d28f81887c098312b5cfd4a918b8c65cb	2026-10-08	vu: FMAC operations targeting VF00 still set the flags
+02b5c61460e5f7172935e5b35a310006f44fd689	02b5c61460e5f7172935e5b35a310006f44fd689	2026-10-08	host: attribute library samples to their callers in the profiler
+dd89e40bbae18d5f0b758209e57d26fe1d2aff76	dd89e40bbae18d5f0b758209e57d26fe1d2aff76	2026-10-08	gs: copy image data straight into the GPU arena
+ad987ce50ff24715f1fda7346c99b67b6bcd895d	ad987ce50ff24715f1fda7346c99b67b6bcd895d	2026-10-08	vif, spu2: faster unmasked unpacks and envelope steps
+ae99c5f8c51652414eb8a9b1a9bb20895f8e0fe4	ae99c5f8c51652414eb8a9b1a9bb20895f8e0fe4	2026-10-08	gs: run uploads and CLUT loads ahead of the primitive batch
+92cbde0d07b62fcca3949a29987b305a00996507	92cbde0d07b62fcca3949a29987b305a00996507	2026-10-08	gs: hand image data over in runs, no zero fill in the GPU arena
+fdadf6a33f579b6cdc2856994ae5706c22d8c36c	fdadf6a33f579b6cdc2856994ae5706c22d8c36c	2026-10-08	spu2: mix each voice over the whole batch and skip silent ones
+2343aafcb5cf87e2145cf4c17825ba8073954012	2343aafcb5cf87e2145cf4c17825ba8073954012	2026-10-08	vurecomp: emit vector code for VU1 FMAC operations
+7b26b7af17ade95d32ec4d8284cf6c9d9397b71e	7b26b7af17ade95d32ec4d8284cf6c9d9397b71e	2026-10-08	iop: PS2_IOP_PROBE for logging registers at chosen addresses
+59c1342abc5937074b899571c58091f4634a83e1	59c1342abc5937074b899571c58091f4634a83e1	2026-10-08	sif: give each RPC call its own copy of the sent data
+59fa9ab9b7b3aa6c5aef84f8c02c7af118989f90	59fa9ab9b7b3aa6c5aef84f8c02c7af118989f90	2026-10-08	spu2: raise voice IRQs when the block starts playing
+553b02183831304f06b90382565040b9b4185f40	553b02183831304f06b90382565040b9b4185f40	2026-10-08	iop: no preemption inside CpuSuspendIntr sections
+86b29a4e0d2dc0b91f6f89decdd814cb6f628345	86b29a4e0d2dc0b91f6f89decdd814cb6f628345	2026-10-08	gs: use the WebGPU renderer by default
+1b7922a05dd952310b1127fb681a416d30487d19	1b7922a05dd952310b1127fb681a416d30487d19	2026-10-08	vu: four-instruction latency for MAC, status and clip flags
+6583f462a52aab15de18ad0d94b61083ea1c4857	6583f462a52aab15de18ad0d94b61083ea1c4857	2026-10-08	vu: static recompilation of VU1 microprograms
+6c83a974695fb0237156784623523b7e2e9c413b	6c83a974695fb0237156784623523b7e2e9c413b	2026-10-08	gs: WebGPU renderer
+ab41038ede95f9f2a133e32c75f9d4e98d9b9bc4	ab41038ede95f9f2a133e32c75f9d4e98d9b9bc4	2026-10-08	Debugging aids: registers on missing code, VIF1 chain tags
+831751d0694519b9644912494d56a4497124fabb	831751d0694519b9644912494d56a4497124fabb	2026-10-08	host: sampling profiler for the native runner
+b95b90177985be625f902a8d0e2a313574db9aa6	b95b90177985be625f902a8d0e2a313574db9aa6	2026-10-08	gs: local to host transfers through VIF1
+2e118089654764727c009e6ab19ec0841511a0f9	2e118089654764727c009e6ab19ec0841511a0f9	2026-10-08	kernel: alarm syscalls 0xFC to 0xFF; name the missing address when stopping
+f815c4c85ebab7d5965475120776e23f84517816	f815c4c85ebab7d5965475120776e23f84517816	2026-10-08	iop: free thread stacks and heap blocks when they are deleted
+e64b32a9227b1b0e0db5a711d7f39a6f901e4661	e64b32a9227b1b0e0db5a711d7f39a6f901e4661	2026-10-08	A window for the native runner
+cc8a72024829dbcd6c9c8a74a0e0ad168f31a74e	cc8a72024829dbcd6c9c8a74a0e0ad168f31a74e	2026-10-08	Trace SPU2 interrupt delivery; include SPU2 memory in PS2_DUMP
+daea9298f27ead00d458fefd38db70b5588dbbe8	daea9298f27ead00d458fefd38db70b5588dbbe8	2026-10-08	dmac, ipu: honour the tag ID when a chain resumes; empty FIFO when starved
+a8850a6195d6975b7b183349751cf6183a87725b	a8850a6195d6975b7b183349751cf6183a87725b	2026-10-08	spu2: play voices and AutoDMA input at 48 kHz, with IRQs
+7a108c5329d6ed642a6b9a3e8c06feee50eb197f	7a108c5329d6ed642a6b9a3e8c06feee50eb197f	2026-10-08	Debugging aids for display, GS writes and SIF traffic
+96d7dd38b7429ada20fcdb3ae00bc3f189946059	96d7dd38b7429ada20fcdb3ae00bc3f189946059	2026-10-08	iop: deliver disc reads on completion; byte and halfword DMA registers
+4ac801e38af878830184837110543d00a689155d	4ac801e38af878830184837110543d00a689155d	2026-10-08	ipu: decode MPEG-2 macroblocks for the game's movie player
+fdbcb3170df087257b30ead7883fafa23532d843	fdbcb3170df087257b30ead7883fafa23532d843	2026-10-08	Scripted pad input, and the libpad button order
+219e2a261f04214cfc6916abf6b41eef1a8c3687	219e2a261f04214cfc6916abf6b41eef1a8c3687	2026-10-08	gs: read half-height buffers in interlaced frame mode
+ec5454774cd21857cb44e24968ba93cbc513aa43	ec5454774cd21857cb44e24968ba93cbc513aa43	2026-10-08	vif: stall on the interrupt bit until FBRST.STC
+aa8743cb13a755f852558c4a0f41777ec4a1fd2b	aa8743cb13a755f852558c4a0f41777ec4a1fd2b	2026-10-08	kernel: mask interrupts while handlers run and reuse object IDs
+f537c2ed16e601e0ad6a2078f2ea351d2bcf8c92	f537c2ed16e601e0ad6a2078f2ea351d2bcf8c92	2026-10-08	iop: keep thread switches requested inside nested guest calls
+e2b5362f1d29480e651406a6da7b353253e4a768	e2b5362f1d29480e651406a6da7b353253e4a768	2026-10-08	sif: apply SetSreg commands sent by the EE
+9c0eb988e17ed470cd1c8a24cbd0ba4aae51e38b	9c0eb988e17ed470cd1c8a24cbd0ba4aae51e38b	2026-10-08	sif: asynchronous FILEIO, RPC from the IOP and the loadfile version
+414ec953d0139e1b751bb99f1d56c5b0b38b3bb9	414ec953d0139e1b751bb99f1d56c5b0b38b3bb9	2026-10-08	iop: SIO2 with a DualShock 2, a USB host controller and dmacman
+ec12371a4543b2f99040cce931d6b79d81fa4d15	ec12371a4543b2f99040cce931d6b79d81fa4d15	2026-10-08	gs, dmac, vif, vu: carry the game's packets to the Graphics Synthesizer
+0665124c0a3acfded39793458e62fafb5e0a7fe3	0665124c0a3acfded39793458e62fafb5e0a7fe3	2026-10-08	recomp: probes, and only rewrite output that changed
+e095ed6629679506f3bc302d487b0913b8e6b4f5	e095ed6629679506f3bc302d487b0913b8e6b4f5	2026-10-08	sif: carry RPC between the EE libraries and the IOP
+09696e912a020db0ff4b981e151bcbfc21677ae1	09696e912a020db0ff4b981e151bcbfc21677ae1	2026-10-08	iop: read the disc image for cdvdman and ioman
+10ac4f5fa91f899fe5d828884c1db118758b4e9e	10ac4f5fa91f899fe5d828884c1db118758b4e9e	2026-10-08	iop: an R3000 interpreter with a reimplemented IOP kernel
+ff858751f94712b2b886ea6731c5fedf311a96aa	ff858751f94712b2b886ea6731c5fedf311a96aa	2026-10-08	runtime: dispatcher, EE kernel and a native runner
+afcaf90f32b4d85df7aa833bc231db808ff7f774	afcaf90f32b4d85df7aa833bc231db808ff7f774	2026-10-08	recomp: emit C++ for the analysed code
+67a050989f5b7b72d6aa5f9acaad4e27b0386d3b	67a050989f5b7b72d6aa5f9acaad4e27b0386d3b	2026-10-08	recomp: decode R5900 code and discover what is reachable
+53aa4cd985791e8a9ebb96638282aaf3853b7656	53aa4cd985791e8a9ebb96638282aaf3853b7656	2026-10-08	Drop the comments from .gitignore
+d0bff2511408e299bd5bc52927aec95680c27640	d0bff2511408e299bd5bc52927aec95680c27640	2026-10-08	README: what the project is and how game files are kept out
+d9f0c96be006c15123d629a8a557749c40ba931e	d9f0c96be006c15123d629a8a557749c40ba931e	2026-10-08	scripts: unpack Gran Turismo 4's CORE.GT4 into an ELF
+0326968e1775d6f8681566fa1baff9af49d6a97f	0326968e1775d6f8681566fa1baff9af49d6a97f	2026-10-08	scripts: read PS2 disc images, including the second layer of a DVD9
+22ce775fce77a678b36ad0ebc2a345607e33e759	22ce775fce77a678b36ad0ebc2a345607e33e759	2026-10-08	Start the project: MIT license and ignore rules for game files

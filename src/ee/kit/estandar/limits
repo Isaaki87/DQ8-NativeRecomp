@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 DQ8 Native Recomp contributors
+// Lo justo de la biblioteca estándar para el código traducido, sin depender de la de ningún fabricante.
+#pragma once
+#include <type_traits>
+namespace std {
+template <class T> struct numeric_limits {  // solo enteros
+    static constexpr T max() noexcept { return is_signed_v<T> ? static_cast<T>((1ull << (sizeof(T) * 8 - 1)) - 1) : static_cast<T>(~0ull); }
+    static constexpr T min() noexcept { return is_signed_v<T> ? static_cast<T>(1ull << (sizeof(T) * 8 - 1)) : T(0); }
+};
+}

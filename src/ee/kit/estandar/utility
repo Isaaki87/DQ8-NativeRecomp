@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 DQ8 Native Recomp contributors
+// Lo justo de la biblioteca estándar para el código traducido, sin depender de la de ningún fabricante.
+#pragma once
+#include <type_traits>
+namespace std {
+template <class T> constexpr typename remove_reference<T>::type &&move(T &&v) noexcept { return static_cast<typename remove_reference<T>::type &&>(v); }
+template <class T> constexpr void swap(T &a, T &b) noexcept { T t = move(a); a = move(b); b = move(t); }
+template <class A, class B> struct pair { A first; B second; };
+}

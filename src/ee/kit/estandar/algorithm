@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 DQ8 Native Recomp contributors
+// Lo justo de la biblioteca estándar para el código traducido, sin depender de la de ningún fabricante.
+#pragma once
+namespace std {
+template <class T> constexpr const T &max(const T &a, const T &b) { return a < b ? b : a; }
+template <class T> constexpr const T &min(const T &a, const T &b) { return b < a ? b : a; }
+template <class I> void sort(I first, I last);
+}

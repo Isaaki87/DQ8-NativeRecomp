@@ -1,0 +1,47 @@
+{
+ "version": 6,
+ "configurePresets": [
+  {
+   "name": "release",
+   "generator": "Ninja",
+   "binaryDir": "${sourceDir}/build",
+   "cacheVariables": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_C_COMPILER": "C:/Program Files/LLVM/bin/clang.exe",
+    "CMAKE_CXX_COMPILER": "C:/Program Files/LLVM/bin/clang++.exe",
+    "CMAKE_RC_COMPILER": "C:/Program Files/LLVM/bin/llvm-rc.exe"
+   }
+  },
+  {
+   "name": "producto",
+   "inherits": "release",
+   "binaryDir": "${sourceDir}/build/producto",
+   "cacheVariables": {
+    "ALCHEMY_PRODUCTO": "ON",
+    "ALCHEMY_PRUEBAS_IRONGS": "OFF"
+   }
+  }
+ ],
+ "buildPresets": [
+  {
+   "name": "release",
+   "configurePreset": "release"
+  },
+  {
+   "name": "producto",
+   "configurePreset": "producto",
+   "targets": [
+    "producto"
+   ]
+  }
+ ],
+ "testPresets": [
+  {
+   "name": "release",
+   "configurePreset": "release",
+   "output": {
+    "outputOnFailure": true
+   }
+  }
+ ]
+}

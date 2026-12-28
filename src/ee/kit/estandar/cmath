@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 DQ8 Native Recomp contributors
+// Lo justo de la biblioteca estándar para el código traducido, sin depender de la de ningún fabricante.
+#pragma once
+// Las que no son una instrucción se piden al programa (enlaces.inc): el resultado es el mismo que con el código enlazado.
+extern "C" { double sqrt(double); float alchemy_atan(float); float alchemy_atan2(float, float); float alchemy_sin(float); float alchemy_exp(float); }
+namespace std {
+using ::sqrt;
+inline float sqrt(float v) { return __builtin_sqrtf(v); }
+inline float fabs(float v) { return __builtin_fabsf(v); }
+inline double fabs(double v) { return __builtin_fabs(v); }
+inline float atan(float v) { return alchemy_atan(v); }
+inline float atan2(float y, float x) { return alchemy_atan2(y, x); }
+inline float sin(float v) { return alchemy_sin(v); }
+inline float exp(float v) { return alchemy_exp(v); }
+}

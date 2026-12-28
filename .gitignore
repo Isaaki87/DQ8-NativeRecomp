@@ -1,0 +1,29 @@
+# Datos del juego: nunca se versionan
+/ISO/
+*.iso
+*.elf
+*.irx
+*.mvi
+*.mwv
+# Regenerable
+/build/
+/generated/
+/cache/
+__pycache__/
+# Capturas y volcados: limitados, comprimidos y locales
+/captures/
+# Partidas y estados del usuario: suyos, locales y nunca versionados
+/partidas/
+*.ps2
+*.psu
+*.alcsave
+# Las trae tools/zing/preparar.py
+/external/onnxruntime/bin/
+# Cinematicas restauradas y paquetes personales: contienen video del juego
+/cinematicas/
+*.zing
+# Adventure Launcher: logotipo y demás recursos con derechos de terceros, y lo que el usuario configura o descarga
+/recursos/
+/config/
+/actualizaciones/
+/aventura/

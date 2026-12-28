@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 DQ8 Native Recomp contributors
+// Lo justo de la biblioteca estándar para el código traducido, sin depender de la de ningún fabricante.
+#pragma once
+#include <type_traits>
+namespace std {
+template <class To, class From> constexpr To bit_cast(const From &v) noexcept { return __builtin_bit_cast(To, v); }
+template <class T> constexpr int countl_zero(T v) noexcept { return v ? __builtin_clzll(static_cast<unsigned long long>(v)) - (64 - static_cast<int>(sizeof(T)) * 8) : static_cast<int>(sizeof(T)) * 8; }
+}

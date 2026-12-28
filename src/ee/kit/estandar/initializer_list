@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 DQ8 Native Recomp contributors
+// Lo justo de la biblioteca estándar para el código traducido, sin depender de la de ningún fabricante.
+#pragma once
+namespace std {
+template <class T> class initializer_list {
+    const T *first_, *last_;
+public:
+    const T *begin() const { return first_; }
+    const T *end() const { return last_; }
+};
+}

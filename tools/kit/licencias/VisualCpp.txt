@@ -1,0 +1,11 @@
+zing/msvcp140.dll, msvcp140_1.dll, vcruntime140.dll, vcruntime140_1.dll
+Microsoft Visual C++ 2022 runtime. Copyright (c) Microsoft Corporation. All rights reserved.
+
+Distributable Code of Visual Studio 2022 (VC\redist), unmodified: https://aka.ms/vs/17/redistribution
+It is NOT covered by the Apache License of this project. By using these files you agree that you may use them only as part of this program,
+on Windows, and that you may not modify them, reverse engineer them (except where the law allows it), remove their notices, or distribute
+them on their own. They come "as is", without any warranty from Microsoft. Microsoft gives no support for this program.
+
+Código redistribuible de Visual Studio 2022, sin modificar. NO lo cubre la licencia Apache de este proyecto. Al usar estos ficheros aceptas
+hacerlo solo como parte de este programa y en Windows, y no modificarlos, no aplicarles ingeniería inversa (salvo donde la ley lo permita),
+no quitar sus avisos y no distribuirlos por separado. Se entregan «tal cual», sin garantía ni soporte de Microsoft.
