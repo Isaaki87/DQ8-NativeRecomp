@@ -7,5 +7,5 @@
 namespace alchemy::launcher {
 inline constexpr const char *kVersion = ALCHEMY_VERSION;
 // La lista, y no releases/latest: GitHub no cuenta ahí las versiones experimentales (pre-release).
-inline constexpr const char *kReleases = "https://api.github.com/repos/Isaaki87/DragonQuestVIII-NativeRecomp/releases?per_page=10";
+inline constexpr const char *kReleases = "https://api.github.com/repos/Isaaki87/DQ8-NativeRecomp/releases?per_page=10";
 }

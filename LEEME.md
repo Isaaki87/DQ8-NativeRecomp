@@ -4,7 +4,7 @@
 
 Una versión no oficial de Dragon Quest VIII para Windows, que se crea en tu equipo a partir de tu disco por recompilación estática.
 
-**[Descargar la v0.0.1](https://github.com/Isaaki87/DragonQuestVIII-NativeRecomp/releases/tag/v0.0.1)** · [Comunicar un problema](https://github.com/Isaaki87/DragonQuestVIII-NativeRecomp/issues/new/choose)
+**[Descargar la v0.0.1](https://github.com/Isaaki87/DQ8-NativeRecomp/releases/tag/v0.0.1)** · [Comunicar un problema](https://github.com/Isaaki87/DQ8-NativeRecomp/issues/new/choose)
 
 > **Experimental.** Esta versión no superó la certificación final del propio proyecto: no se ha visto terminar una instalación completa desde el paquete final, y solo se ha medido en un equipo. Cuenta con encontrar fallos.
 
@@ -36,7 +36,7 @@ Solo se ha medido en un equipo: Ryzen 7 5700X3D, RTX 4080 SUPER y Windows 11. No
 
 ## Instalar y jugar
 
-1. Descarga el ZIP desde [Releases](https://github.com/Isaaki87/DragonQuestVIII-NativeRecomp/releases) y, si quieres, compruébalo con su fichero `.sha256`: `Get-FileHash fichero.zip` en PowerShell.
+1. Descarga el ZIP desde [Releases](https://github.com/Isaaki87/DQ8-NativeRecomp/releases) y, si quieres, compruébalo con su fichero `.sha256`: `Get-FileHash fichero.zip` en PowerShell.
 2. Descomprime todo en una carpeta donde puedas escribir, no en `Archivos de programa`.
 3. Abre `DQ8 Native Recomp.exe`. El programa no está firmado y Windows puede avisarte.
 4. Acepta el aviso y elige tu ISO, o cópiala antes en la carpeta `ISO`. Se lee donde está: ni se copia ni se cambia.
@@ -75,7 +75,7 @@ Usa las partidas de iglesia como principales y guarda una copia de la carpeta `p
 
 ## Comunicar un error
 
-Abre una [incidencia](https://github.com/Isaaki87/DragonQuestVIII-NativeRecomp/issues/new/choose). Di qué hacías y dónde, tu idioma, el modo y la opción gráfica, y lo que enseña **Opciones, Sistema, Información**. Si falló la recompilación, añade `config/recompilacion.log`; revísalo antes, porque lleva nombres de carpetas de tu equipo. **No adjuntes nunca** la ISO, los guardados rápidos (`.alcsave`), `aventura` ni `cinematicas`.
+Abre una [incidencia](https://github.com/Isaaki87/DQ8-NativeRecomp/issues/new/choose). Di qué hacías y dónde, tu idioma, el modo y la opción gráfica, y lo que enseña **Opciones, Sistema, Información**. Si falló la recompilación, añade `config/recompilacion.log`; revísalo antes, porque lleva nombres de carpetas de tu equipo. **No adjuntes nunca** la ISO, los guardados rápidos (`.alcsave`), `aventura` ni `cinematicas`.
 
 ## Licencia
 

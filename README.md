@@ -4,7 +4,7 @@
 
 An unofficial Windows port of Dragon Quest VIII, made on your own PC from your own disc by static recompilation.
 
-**[Download v0.0.1](https://github.com/Isaaki87/DragonQuestVIII-NativeRecomp/releases/tag/v0.0.1)** · [Report a problem](https://github.com/Isaaki87/DragonQuestVIII-NativeRecomp/issues/new/choose)
+**[Download v0.0.1](https://github.com/Isaaki87/DQ8-NativeRecomp/releases/tag/v0.0.1)** · [Report a problem](https://github.com/Isaaki87/DQ8-NativeRecomp/issues/new/choose)
 
 > **Experimental.** This version did not pass the project's own final certification: a full installation from the final package has not been seen to finish, and only one PC has been measured. Expect faults.
 
@@ -36,7 +36,7 @@ It has only been measured on one PC: Ryzen 7 5700X3D, RTX 4080 SUPER, Windows 11
 
 ## Install and play
 
-1. Download the ZIP from [Releases](https://github.com/Isaaki87/DragonQuestVIII-NativeRecomp/releases) and, if you like, check it against its `.sha256` file: `Get-FileHash file.zip` in PowerShell.
+1. Download the ZIP from [Releases](https://github.com/Isaaki87/DQ8-NativeRecomp/releases) and, if you like, check it against its `.sha256` file: `Get-FileHash file.zip` in PowerShell.
 2. Unzip everything into a folder where you can write, not `Program Files`.
 3. Open `DQ8 Native Recomp.exe`. The program is not signed, so Windows may warn you.
 4. Accept the notice and choose your ISO, or copy it to the `ISO` folder first. It is read in place, never copied or changed.
@@ -75,7 +75,7 @@ Keep church saves as your main saves, and back up the `partidas` folder.
 
 ## Reporting a problem
 
-Open an [issue](https://github.com/Isaaki87/DragonQuestVIII-NativeRecomp/issues/new/choose). Say what you were doing and where, your language, mode and graphics option, and what **Options, System, Information** shows. If recompiling failed, add `config/recompilacion.log`; check it first, as it contains folder names from your PC. **Never attach** the ISO, saves with quick-save files (`.alcsave`), `aventura` or `cinematicas`.
+Open an [issue](https://github.com/Isaaki87/DQ8-NativeRecomp/issues/new/choose). Say what you were doing and where, your language, mode and graphics option, and what **Options, System, Information** shows. If recompiling failed, add `config/recompilacion.log`; check it first, as it contains folder names from your PC. **Never attach** the ISO, saves with quick-save files (`.alcsave`), `aventura` or `cinematicas`.
 
 ## Licence
 
