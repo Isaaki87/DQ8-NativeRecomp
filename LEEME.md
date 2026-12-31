@@ -4,9 +4,18 @@
 
 Una versión no oficial de Dragon Quest VIII para Windows, que se crea en tu equipo a partir de tu disco por recompilación estática.
 
-**[Descargas](https://github.com/Isaaki87/DQ8-NativeRecomp/releases)** · [Comunicar un problema](https://github.com/Isaaki87/DQ8-NativeRecomp/issues/new/choose)
+**[Descargar la v0.0.2](https://github.com/Isaaki87/DQ8-NativeRecomp/releases/tag/v0.0.2)** · [Comunicar un problema](https://github.com/Isaaki87/DQ8-NativeRecomp/issues/new/choose)
 
 > **Experimental.** Esta versión ha pasado una certificación reducida, en un solo equipo. No se ha probado en un Windows recién instalado. Cuenta con encontrar fallos.
+
+## Novedades de la v0.0.2
+
+- **Imagen corregida:** sol, sombras, vegetación y desenfoque, sin rayas, halos ni parpadeos.
+- **Gráficos que cambian mientras juegas:** interfaz gráfica, resolución interna, escalador, VSync, textos HD, modo y límite de imágenes, desde la pausa y sin reiniciar. Si no funcionan en tu equipo, vuelven los anteriores.
+- **Inversión de cámara**, horizontal y vertical, también en tercera persona. Apagada por defecto.
+- **Sombreadores (*shaders*) preparados antes de jugar**, con progreso y la opción de empezar ya.
+- **Integración con [RecompLauncher](https://recomplauncher.com).** Falta validarla dentro de la propia aplicación.
+- **Al actualizar se conservan** partidas, ajustes, cinemáticas, logotipo, mapa y temas añadidos. La aventura se recompila una vez.
 
 ## Adventure Launcher
 
@@ -36,7 +45,7 @@ Solo se ha medido en un equipo: Ryzen 7 5700X3D, RTX 4080 SUPER y Windows 11. No
 
 ## Instalar y jugar
 
-1. Descarga el ZIP desde [Releases](https://github.com/Isaaki87/DQ8-NativeRecomp/releases) y, si quieres, compruébalo con su fichero `.sha256`: `Get-FileHash fichero.zip` en PowerShell.
+1. Descarga [DQ8-NativeRecomp-v0.0.2-Windows-x64.zip](https://github.com/Isaaki87/DQ8-NativeRecomp/releases/download/v0.0.2/DQ8-NativeRecomp-v0.0.2-Windows-x64.zip) desde [la página de la versión](https://github.com/Isaaki87/DQ8-NativeRecomp/releases/tag/v0.0.2) y, si quieres, compruébalo con su fichero `.sha256`: `Get-FileHash fichero.zip` en PowerShell.
 2. Descomprime todo en una carpeta donde puedas escribir, no en `Archivos de programa`.
 3. Abre `DQ8 Native Recomp.exe`. El programa no está firmado y Windows puede avisarte.
 4. Acepta el aviso y elige tu ISO, o cópiala antes en la carpeta `ISO`. Se lee donde está: ni se copia ni se cambia.
@@ -54,6 +63,7 @@ Start, o Esc, abre la pausa. Funciona con mando, teclado o ratón.
 | Modo original | El de por defecto. El ritmo y las imágenes de la consola PAL |
 | Modo mejorado | Hasta 30, 40, 50 o 60 imágenes por segundo sobre la misma simulación. Si el equipo no llega, bajan las imágenes, no la velocidad ni el sonido |
 | Gráficos | Direct3D 12, Vulkan o Direct3D 11; bilineal, Lanczos o FSR 1; resolución interna x1 o x2; 4:3 o 16:9 |
+| Cámara | Inversión horizontal y vertical, en primera y tercera persona |
 | Sonido | EchoAudio, por la salida predeterminada de Windows |
 | Adventure Save | Guardados rápidos, además de las partidas de iglesia. Una actualización puede invalidar los rápidos; las de iglesia siguen valiendo |
 | ZING | Opcional. Restaura las cinemáticas en tu equipo con modelos de IA, a 720p, 1080p o 4K. Es lento y pide una buena tarjeta gráfica |
@@ -62,14 +72,17 @@ Start, o Esc, abre la pausa. Funciona con mando, teclado o ratón.
 
 ## Limitaciones conocidas
 
-- No se ha comprobado de principio a fin una instalación completa desde el paquete final.
+- Certificación reducida: la batería final se detuvo con 283 de 289 pruebas pasadas; una más pasó al repetirla sola y cinco no se ejecutaron.
+- Una instalación completa terminó y se pudo jugar, con el paquete anterior al definitivo. El definitivo se comprobó actualizando a él la v0.0.1.
 - Sin certificar frente a una PlayStation 2 real. Imagen y sonido pueden diferir de la consola.
-- Probado sobre todo hasta Farebury. Mundo abierto, casino, tiendas y zonas posteriores están sin comprobar.
+- Solo se han probado las primeras horas, sobre todo hasta Farebury. Zonas lejanas, mazmorras, magias grandes, tiendas y casino están sin comprobar.
 - Sin probar en un Windows limpio, sin herramientas de desarrollo. Si falla la recompilación, comunícalo.
-- Sin probar en la ROG Ally X, en equipos antiguos, en tarjetas AMD o Intel, ni en Windows N.
-- Direct3D 11 a x2 enseña un borde oscuro a la izquierda y contornos más gruesos. Usa Direct3D 12 o Vulkan.
+- Esta versión no se ha probado en la ROG Ally X, que **no está certificada**, ni en equipos antiguos, tarjetas AMD o Intel, ni Windows N.
+- La inversión de cámara no se ha probado con un mando físico, ni RecompLauncher en la propia aplicación.
+- La primera vez con otra interfaz u otra resolución interna, preparar los sombreadores puede tardar un par de minutos.
+- Un borde rojizo en el pelo del héroe, probablemente de la textura original. La luna no se ha visto en las escenas probadas.
 - Los menús en francés, alemán e italiano no los ha revisado un hablante nativo.
-- Al abrirse, el lanzador pregunta a GitHub si hay una versión nueva. No envía nada tuyo ni de tu disco y no descarga nada sin permiso. Instalar una actualización desde GitHub está sin probar, porque aún no hay ninguna posterior.
+- Al abrirse, el lanzador pregunta a GitHub si hay una versión nueva. No envía nada tuyo ni de tu disco y no descarga nada sin permiso. Actualizar la v0.0.1 se ha probado con este mismo paquete en el equipo de pruebas, no descargándolo de GitHub.
 
 Usa las partidas de iglesia como principales y guarda una copia de la carpeta `partidas`.
 

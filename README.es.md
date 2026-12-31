@@ -4,7 +4,7 @@
 
 *Dragon Quest VIII de PlayStation 2, edición europea PAL, recompilado estáticamente para ejecutarse de forma nativa en tu PC.*
 
-**[Descargas](https://github.com/Isaaki87/DQ8-NativeRecomp/releases)** · [Instalar](#instalación) · [Limitaciones](#estado-y-limitaciones) · [Comunicar un problema](https://github.com/Isaaki87/DQ8-NativeRecomp/issues/new/choose)
+**[Descargar la v0.0.2](https://github.com/Isaaki87/DQ8-NativeRecomp/releases/tag/v0.0.2)** · [Novedades](#novedades-de-la-v002) · [Instalar](#instalación) · [Limitaciones](#estado-y-limitaciones) · [Comunicar un problema](https://github.com/Isaaki87/DQ8-NativeRecomp/issues/new/choose)
 
 <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Consíguelo en RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
@@ -14,8 +14,25 @@
 
 ![Menú principal de Adventure Launcher](docs/img/launcher-menu.jpg)
 
+## Novedades de la v0.0.2
+
+**[Descargar el ZIP](https://github.com/Isaaki87/DQ8-NativeRecomp/releases/download/v0.0.2/DQ8-NativeRecomp-v0.0.2-Windows-x64.zip)** (131 MB) · [Notas de la versión](https://github.com/Isaaki87/DQ8-NativeRecomp/releases/tag/v0.0.2) · [Todos los cambios](CHANGELOG.md)
+
+- **Imagen corregida.** El **sol** se dibuja bien y lo tapa lo que tiene delante. Las **sombras, la vegetación y el desenfoque** ya no muestran rayas, halos ni parpadeos. También se han corregido los contornos y el borde oscuro de Direct3D 11 a x2.
+- **Cambia los gráficos mientras juegas.** Desde el menú de pausa: interfaz gráfica (Direct3D 12, Vulkan o Direct3D 11), resolución interna, escalador, VSync, textos HD, modo y límite de imágenes. La aventura sigue en el mismo instante, sin reiniciar. Si los ajustes nuevos no funcionan en tu equipo, vuelven los anteriores.
+- **Inversión de cámara en tercera persona.** Horizontal y vertical, por separado y apagadas por defecto. El juego original solo la ofrece en primera persona.
+- **Sombreadores preparados por adelantado.** Los *shaders* se crean antes de jugar, con su progreso a la vista y la opción de empezar ya. Después hay menos tirones.
+- **Enhanced Mode** enseña más imágenes reales cuando hay sol o sombras en pantalla, con la misma partida y el mismo sonido.
+- **Integración con [RecompLauncher](https://recomplauncher.com).** El paquete incluye lo que esa aplicación necesita para instalar y abrir el juego. **Todavía falta validarla dentro de la propia aplicación.**
+- **Actualizaciones más seguras.** Se conservan partidas, ajustes, cinemáticas preparadas, logotipo, mapa y los temas que hayas añadido.
+
+Probado en un solo equipo, con una RTX 4080 SUPER. Sigue siendo una versión experimental: consulta sus [limitaciones](#estado-y-limitaciones).
+
+**¿Vienes de la v0.0.1?** Elige **Actualizaciones** en el lanzador. Hay que recompilar la aventura una vez desde tu disco; las partidas de iglesia y los guardados rápidos se conservan.
+
 ## Contenido
 
+- [Novedades de la v0.0.2](#novedades-de-la-v002)
 - [¿Qué es DQ8 Native Recomp?](#qué-es-dq8-native-recomp)
 - [La edición europea PAL](#la-edición-europea-pal)
 - [Original Mode y Enhanced Mode](#original-mode-y-enhanced-mode)
@@ -123,6 +140,8 @@ Por eso **no acelera el juego**: sigue tomando sus decisiones 25 o 50 veces por 
 - **DirectX 11, DirectX 12 y Vulkan**, con un solo núcleo y las mismas reglas para los tres.
 - Renderizado **progresivo**.
 - Resolución interna **x1 o x2**.
+- La interfaz, la resolución y el escalador se pueden **cambiar mientras juegas**.
+- **Sombreadores preparados antes de jugar.** En Direct3D 12, los conocidos vienen ya compilados.
 - A x1, la memoria gráfica coincide exactamente con la referencia del proyecto en las escenas de prueba grabadas, con las tres interfaces. Esa referencia no se ha comparado con una consola real.
 
 *Para el jugador:* una imagen coherente elijas la interfaz que elijas, y una carga moderada. El máximo es x2 por diseño, porque de la calidad de salida se ocupa ZoomScaler.
@@ -210,13 +229,17 @@ Solo cambia la forma de cada letra. Las palabras, las posiciones, los saltos de 
 
 **No tienes que instalar herramientas de desarrollo.** El paquete lleva sus propios traductores y su compilador, y no usa nada más de tu sistema. El lanzador reconoce tu disco, explica qué ocurre si es de otra edición o está dañado, y recompila el juego. Puedes cancelar y seguir después.
 
+**El menú de pausa cambia los gráficos al momento** y lleva la inversión de cámara. La primera vez con otra interfaz u otra resolución interna, preparar sus sombreadores puede tardar un par de minutos; se puede saltar la espera.
+
+**[RecompLauncher](https://recomplauncher.com).** El paquete lleva su `recomplauncher.json`, para que esa aplicación pueda preparar y abrir el juego. La validación dentro de la aplicación sigue pendiente. Detalles: [RecompLauncher](docs/RECOMPLAUNCHER.md).
+
 ### Adventure Save
 
 **Partidas de iglesia y guardados rápidos, juntos.** Las partidas del propio juego funcionan como siempre. Adventure Save añade capturas completas del estado de la aventura, hechas desde el menú de pausa.
 
 Su regla principal es que **un guardado rápido nunca debe poner en peligro una partida de iglesia posterior**. Si la tarjeta de memoria ha cambiado desde entonces, el guardado rápido se rechaza, sin forzarlo, y el lanzador lo explica y ofrece la partida de iglesia.
 
-*Conviene saber:* una actualización puede invalidar los guardados rápidos. Las partidas de iglesia siguen valiendo, así que úsalas como principales.
+*Conviene saber:* los guardados rápidos de la v0.0.1 siguen valiendo en la v0.0.2, pero una actualización futura puede invalidarlos. Las partidas de iglesia siguen valiendo, así que úsalas como principales.
 
 ### WHACK
 
@@ -227,11 +250,11 @@ Su regla principal es que **un guardado rápido nunca debe poner en peligro una 
 La disciplina interna del proyecto, no algo que use el jugador.
 
 - **SageClean** es una herramienta que audita la carpeta del proyecto: límites de tamaño, duplicados y datos del juego donde no deben estar. Solo informa; nunca borra.
-- **SageTest** es el nombre que dan los documentos de diseño a la validación contra una referencia congelada. No es una herramienta aparte. Ese trabajo lo hacen las [pruebas](tests) y los comparadores de [tools](tools): código nativo frente a intérprete, memoria gráfica frente a su referencia y sonido frente al disco.
+- **SageTest** es la validación del proyecto contra una referencia congelada. Ese trabajo lo hacen las [pruebas](tests) y los comparadores de [tools](tools): código nativo frente a intérprete, memoria gráfica frente a su referencia y sonido frente al disco.
 
 ## Galería
 
-Capturas reales del proyecto. Las del juego proceden de versiones de desarrollo; las del lanzador, de la v0.0.1 antes de sus últimos arreglos.
+Capturas reales del proyecto. Las del juego proceden de versiones de desarrollo; las del lanzador, de la v0.0.1. La v0.0.2 conserva el mismo diseño.
 
 | Exploración | Farebury |
 |---|---|
@@ -271,7 +294,7 @@ Operación Alchemy se apoya en cuatro pilares:
 
 ## Instalación
 
-1. Descarga el ZIP desde [Releases](https://github.com/Isaaki87/DQ8-NativeRecomp/releases). Si quieres, compruébalo con su fichero `.sha256`: `Get-FileHash fichero.zip` en PowerShell.
+1. Descarga [DQ8-NativeRecomp-v0.0.2-Windows-x64.zip](https://github.com/Isaaki87/DQ8-NativeRecomp/releases/download/v0.0.2/DQ8-NativeRecomp-v0.0.2-Windows-x64.zip) desde [la página de la versión](https://github.com/Isaaki87/DQ8-NativeRecomp/releases/tag/v0.0.2). Si quieres, compruébalo con su fichero `.sha256`: `Get-FileHash fichero.zip` en PowerShell.
 2. Descomprime todo en una carpeta donde puedas escribir, no en `Archivos de programa`.
 3. Abre `DQ8 Native Recomp.exe`. El programa no está firmado y Windows puede avisarte.
 4. Elige tu ISO, o cópiala antes en la carpeta `ISO`. Se lee donde está: ni se copia ni se cambia.
@@ -290,33 +313,40 @@ Conviene conocer el [aviso legal](#créditos-y-aviso-legal) antes de abrir el pr
 
 ### Implementado en la v0.0.2
 
-Recompilación nativa en tu PC, los dos modos, las tres interfaces gráficas, x1 y x2, ajustes gráficos que cambian jugando, inversión de cámara, ZoomScaler, EchoAudio, ZING, Kazing Text, Adventure Launcher, Adventure Save, WHACK y la consulta de actualizaciones.
+Recompilación nativa en tu PC, los dos modos, las tres interfaces gráficas, x1 y x2, ajustes gráficos que cambian jugando, sombreadores preparados por adelantado, inversión de cámara en primera y tercera persona, ZoomScaler, EchoAudio, ZING, Kazing Text, Adventure Launcher, Adventure Save, WHACK, las actualizaciones y la integración con RecompLauncher, pendiente de validar.
 
 ### Hardware
 
 | | Estado |
 |---|---|
 | Ryzen 7 5700X3D, RTX 4080 SUPER, Windows 11 | **Probado.** El único equipo medido |
-| ROG Ally X | Sin probar. Es la referencia de eficiencia del proyecto, no un dispositivo certificado |
-| Tarjetas gráficas AMD e Intel | Sin probar |
+| ROG Ally X | **Sin certificar.** Esta versión no se ha ejecutado en ella. Es la referencia de eficiencia del proyecto |
+| Tarjetas gráficas AMD e Intel | Sin probar con esta versión |
 | Procesadores y tarjetas gráficas antiguos | Sin probar. Las tarjetas sin acceso ordenado a los píxeles, como Polaris o Kepler, no están soportadas |
 | Windows limpio, sin herramientas de desarrollo, y Windows N | Sin probar |
 
 ### Limitaciones conocidas
 
-- Una instalación completa sí terminó con una versión anterior. **No** se ha repetido de principio a fin con el paquete final.
+- Ha pasado una **certificación reducida**. La batería final completa se detuvo con 283 de 289 pruebas pasadas: una agotó su tiempo y pasó al repetirla sola, y cinco no llegaron a ejecutarse.
+- Una instalación completa desde el ZIP terminó y se pudo jugar en el equipo de pruebas, con el paquete anterior al definitivo. El definitivo se comprobó actualizando a él la v0.0.1, hasta el menú principal.
 - Sin certificar frente a una PlayStation 2 real. Imagen y sonido pueden diferir de la consola.
-- Probado sobre todo hasta Farebury. Mundo abierto, casino, tiendas más allá de Farebury y zonas posteriores están sin comprobar.
-- Direct3D 11 a x2 enseña un borde oscuro a la izquierda y contornos más gruesos. Usa Direct3D 12 o Vulkan.
+- Solo se han probado las primeras horas, sobre todo hasta Farebury. Zonas lejanas, mazmorras, magias grandes, tiendas más allá de Farebury y el casino están sin comprobar, igual que las sesiones de una hora.
+- Al actualizar hay que recompilar la aventura una vez.
+- La primera vez con otra interfaz u otra resolución interna, preparar los sombreadores puede tardar un par de minutos.
+- La inversión de cámara no se ha probado con un mando físico.
+- RecompLauncher no se ha probado en la propia aplicación.
+- Un borde rojizo en el pelo del héroe, probablemente propio de la textura original.
+- La luna no se ha visto en las escenas probadas. No se sabe si debería aparecer en ellas.
 - Si la tarjeta gráfica falla durante la partida, la sesión termina con un error.
 - Los menús del lanzador en francés, alemán e italiano no los ha revisado un hablante nativo.
-- Encontrar, descargar y verificar una actualización desde GitHub funciona. Sustituir una versión instalada por otra posterior de GitHub está sin probar, porque aún no hay ninguna.
+- Actualizar desde la v0.0.1 publicada se ha probado con este mismo paquete servido en el equipo de pruebas, todavía no descargándolo de GitHub con el lanzador.
 
 ### Objetivos futuros
 
 Sin promesas ni fechas:
 
 - Certificar una instalación limpia, más hardware y la ROG Ally X.
+- Completar la validación con RecompLauncher.
 - Comprobar el resto de la aventura.
 - Comparar imagen y sonido con una consola real.
 - Conservar los guardados rápidos entre actualizaciones.
