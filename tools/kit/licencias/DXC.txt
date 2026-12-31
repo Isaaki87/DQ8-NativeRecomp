@@ -1,0 +1,15 @@
+dxcompiler.dll
+DirectX Shader Compiler 1.8.2502. Copyright (c) Microsoft Corporation. All rights reserved.
+
+Distributable Code of the Windows SDK 10.0.26100 (Redist\D3D\x64), unmodified: https://learn.microsoft.com/legal/windows-sdk/redist
+It is NOT covered by the Apache License of this project. By using this file you agree that you may use it only as part of this program, on
+Windows, and that you may not modify it, reverse engineer it (except where the law allows it), remove its notices, or distribute it on its
+own. It comes "as is", without any warranty from Microsoft. Microsoft gives no support for this program and does not endorse it.
+
+Código redistribuible del SDK de Windows, sin modificar. NO lo cubre la licencia Apache de este proyecto. Al usar este fichero aceptas
+hacerlo solo como parte de este programa y en Windows, y no modificarlo, no aplicarle ingeniería inversa (salvo donde la ley lo permita),
+no quitar sus avisos y no distribuirlo por separado. Se entrega «tal cual», sin garantía de Microsoft, que no da soporte a este programa ni lo
+respalda.
+
+It is based on the open source project https://github.com/microsoft/DirectXShaderCompiler, under the LLVM Release License
+(University of Illinois/NCSA).

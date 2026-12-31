@@ -136,6 +136,7 @@ struct GpuDx11::Impl {
   float shift = 1.0f;
   bool ready = false, integrated = false;
   bool ordered = false;  // rasterizer ordered views in use
+  const bool orderedLines = Flag(Switch::COREGS_CORE2_ORDERED_LINES);
   Core2GpuStats stats;
   std::uint64_t hazardCopies = 0, hazardPixels = 0;  // copies no other backend needs: a texture that is also the batch's target
   coregs::GameProfile profile;
@@ -1007,6 +1008,10 @@ bool GpuDx11::PrepareShaders(const ShaderProgress &progress, std::string &error)
                             progress, error);
 }
 
+bool GpuDx11::ReadyShaders(const ShaderProgress &progress, const std::atomic<bool> &stop, std::string &error) {
+  return impl_->variants.ready(impl_->knownVariants, progress, stop, impl_->stats, error);
+}
+
 bool GpuDx11::Init(const coregs::dx11::Handles &handles, RasterScale scale, float shift, std::string &error) {
   Impl &s = *impl_;
   if (s.ready) return true;
@@ -1365,8 +1370,10 @@ bool GpuDx11::Draw(const DrawBatch &batch, std::string &error) {
     record.frame = record.depth = nullptr;
     s.stats.ropBatches++;
   }
+  const bool orderedLines = s.orderedLines && s.ordered && !ropPipeline &&  // DQ8 Native Recomp: como en Vulkan
+                            std::all_of(batch.draws->begin(), batch.draws->end(), [](const gpu::GpuDraw &d) { return d.topology == gpu::GpuTopology::Lines; });
   bool oneDraw = s.ordered || ropPipeline;
-  for (const gpu::GpuDraw &draw : *batch.draws) oneDraw = oneDraw && draw.topology == gpu::GpuTopology::Triangles;
+  for (const gpu::GpuDraw &draw : *batch.draws) oneDraw = oneDraw && (orderedLines || draw.topology == gpu::GpuTopology::Triangles);
   if (oneDraw) {
     std::int32_t x0 = INT32_MAX, y0 = INT32_MAX, x1 = INT32_MIN, y1 = INT32_MIN;
     std::uint32_t first = UINT32_MAX, end = 0;
@@ -1380,9 +1387,10 @@ bool GpuDx11::Draw(const DrawBatch &batch, std::string &error) {
     }
     Impl::DeferredCommand command;
     if (end > first && scissor_rect(sc, limitX, limitY, x0, y0, x1, y1, command.scissor)) {
-      command.pipeline = ropPipeline;
+      command.pipeline = orderedLines ? s.orderedUber.Get() : ropPipeline;
+      if (orderedLines) command.topology = gpu::GpuTopology::Lines;
       // IN-496: a batch over much of the target whose triangles share no pixel needs no order inside one.
-      if (!ropPipeline && s.plainDisjoint && batch.draws->size() <= 64u &&
+      if (!ropPipeline && !orderedLines && s.plainDisjoint && batch.draws->size() <= 64u &&
           covers_much_of_target(x0, y0, x1, y1, sc, frame->width, frame->height, s.plainPercent) && batch_is_disjoint(batch, s.disjointGroup)) {
         // G6: here the road sheen's early out (IN-503) draws another picture than the generic core does (hw_core2_effect_toggles,
         // since G5; Vulkan is exact). Until that is understood the batch takes the plain variant, which is exact.

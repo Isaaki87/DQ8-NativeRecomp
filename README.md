@@ -4,11 +4,11 @@
 
 *Dragon Quest VIII for PlayStation 2, European PAL edition, statically recompiled to run natively on your PC.*
 
-**[Download v0.0.1](https://github.com/Isaaki87/DQ8-NativeRecomp/releases/tag/v0.0.1)** · [Install](#installation) · [Limitations](#status-and-limitations) · [Report a problem](https://github.com/Isaaki87/DQ8-NativeRecomp/issues/new/choose)
+**[Downloads](https://github.com/Isaaki87/DQ8-NativeRecomp/releases)** · [Install](#installation) · [Limitations](#status-and-limitations) · [Report a problem](https://github.com/Isaaki87/DQ8-NativeRecomp/issues/new/choose)
 
 <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
-> **Experimental.** Version 0.0.1 did not pass the project's own final certification: a full installation from the final package has not been seen to finish, and only one PC has been measured. Expect faults.
+> **Experimental.** Version 0.0.2 has had a reduced certification, on a single PC. It has not been tried on a freshly installed Windows. Expect faults.
 >
 > **The game is not included.** You need your own legitimate copy of the European PAL edition, SLES-53974.
 
@@ -227,7 +227,7 @@ Its main rule is that **a quick save must never endanger a later church save**. 
 The project's internal discipline, not something the player uses.
 
 - **SageClean** is a tool that audits the project folder: size limits, duplicates, and game data where it should not be. It only reports; it never deletes.
-- **SageTest** is the name given in the design documents to validation against a frozen reference. In v0.0.1 it is not a separate tool. The work is done by the [tests](tests) and the comparison tools in [tools](tools): native code against interpreter, graphics memory against its reference, and sound against the disc.
+- **SageTest** is the name given in the design documents to validation against a frozen reference. It is not a separate tool. The work is done by the [tests](tests) and the comparison tools in [tools](tools): native code against interpreter, graphics memory against its reference, and sound against the disc.
 
 ## Gallery
 
@@ -280,7 +280,7 @@ Operation Alchemy rests on four pillars:
 
 Start, or Esc, opens the pause menu.
 
-By opening the program you should know its [legal notice](#credits-and-legal-notice). In the v0.0.1 package it is already marked as accepted, so it may not appear on first start. You can read it in **Credits, Legal information**.
+By opening the program you should know its [legal notice](#credits-and-legal-notice). You can also read it in **Credits, Legal information**.
 
 **Updates.** When it starts, the launcher asks GitHub whether there is a newer version. It sends nothing about you or your disc, and downloads nothing without your permission.
 
@@ -288,9 +288,9 @@ By opening the program you should know its [legal notice](#credits-and-legal-not
 
 ## Status and limitations
 
-### Implemented in v0.0.1
+### Implemented in v0.0.2
 
-Native recompilation on your PC, both modes, the three graphics interfaces, x1 and x2, ZoomScaler, EchoAudio, ZING, Kazing Text, Adventure Launcher, Adventure Save, WHACK and the update check.
+Native recompilation on your PC, both modes, the three graphics interfaces, x1 and x2, graphics settings that change while playing, camera inversion, ZoomScaler, EchoAudio, ZING, Kazing Text, Adventure Launcher, Adventure Save, WHACK and the update check.
 
 ### Hardware
 
@@ -359,6 +359,7 @@ The logo, map and icon shown by the launcher in the release package and in the s
 | [Charis SIL](https://software.sil.org/charis), SIL International | Lettering | OFL 1.1 |
 | stb_image, xxHash | Images and checksums | MIT or public domain; BSD 2-Clause |
 | Visual C++ 2022 runtime, Microsoft | Needed by ONNX Runtime | Microsoft terms |
+| DirectX Shader Compiler, Microsoft | Direct3D 12 shaders | Microsoft terms |
 
 Knowledge of the console's sound also comes from the **psx-spx** documentation. The author of the runtime states that PCSX2, Play! and ps2sdk were consulted to learn how the console behaves.
 

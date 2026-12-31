@@ -19,6 +19,8 @@ __pycache__/
 *.alcsave
 # Las trae tools/zing/preparar.py
 /external/onnxruntime/bin/
+# Lo trae tools/sagetest/sagetest.py herramientas
+/external/presentmon/bin/
 # Cinematicas restauradas y paquetes personales: contienen video del juego
 /cinematicas/
 *.zing

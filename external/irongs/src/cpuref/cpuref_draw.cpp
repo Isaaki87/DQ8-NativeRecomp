@@ -12,6 +12,7 @@
 #include <memory>
 #include <optional>
 
+#include "config/irongs_config.hpp"
 #include "hw_gs_pixel.hpp"
 #include "hw_gs_registers.hpp"
 #include "hw_gs_types.hpp"
@@ -474,14 +475,15 @@ void DrawSprite(DrawContext& d, const Vertex& v0, const Vertex& v1, const PixelR
 }
 
 void DrawLine(DrawContext& d, const Vertex& v0, const Vertex& v1, const PixelRect& rect) {
-    const int32_t x0 = WindowPixel(v0.x4), y0 = WindowPixel(v0.y4);
-    const int32_t x1 = WindowPixel(v1.x4), y1 = WindowPixel(v1.y4);
+    const int32_t bias = LineBias();
+    const int32_t x0 = WindowPixel(v0.x4 + bias), y0 = WindowPixel(v0.y4 + bias);
+    const int32_t x1 = WindowPixel(v1.x4 + bias), y1 = WindowPixel(v1.y4 + bias);
     const int64_t dX = static_cast<int64_t>(x1) - x0;
     const int64_t dY = static_cast<int64_t>(y1) - y0;
     const int64_t len2 = dX * dX + dY * dY;
     const Clip clip = Intersect(Intersect(d.scissor, Clip{rect.x0, rect.x1, rect.y0, rect.y1}),
                                 Clip{0, 2047, 0, 2047});
-    const exact::Setup planes = PlanesOf(d, exact::LineBasis(ExactCorner(v0, false), ExactCorner(v1, false)), v0, v1, v1);
+    const exact::Setup planes = PlanesOf(d, exact::LineBasis(ExactCorner(v0, false), ExactCorner(v1, false), bias), v0, v1, v1);
     for (const PixelCoord& p : LinePixels(v0.x4, v0.y4, v1.x4, v1.y4)) {
         if (p.x < clip.x0 || p.x > clip.x1 || p.y < clip.y0 || p.y > clip.y1) {
             continue;
@@ -576,6 +578,11 @@ bool BuildTexture(const Batch& batch, const clut::ClutUnit& clut, TextureUnit& o
 
 int32_t WindowPixel(int32_t coordinate4) { return coordinate4 >> 4; }
 
+bool NativeLines() {
+    static const bool on = ::irongs::config::Flag(::irongs::config::Switch::COREGS_CORE2_NATIVE_LINES);
+    return on;
+}
+
 bool g_doubleReference = false;
 bool g_pixelOrderFeedback = false;
 
@@ -593,10 +600,11 @@ bool SpriteCoversPixel(int32_t firstCoordinate4, int32_t secondCoordinate4, int3
 
 std::vector<PixelCoord> LinePixels(int32_t x0_4, int32_t y0_4, int32_t x1_4, int32_t y1_4) {
     std::vector<PixelCoord> out;
-    int32_t x = WindowPixel(x0_4);
-    int32_t y = WindowPixel(y0_4);
-    const int32_t xEnd = WindowPixel(x1_4);
-    const int32_t yEnd = WindowPixel(y1_4);
+    const int32_t bias = LineBias();
+    int32_t x = WindowPixel(x0_4 + bias);
+    int32_t y = WindowPixel(y0_4 + bias);
+    const int32_t xEnd = WindowPixel(x1_4 + bias);
+    const int32_t yEnd = WindowPixel(y1_4 + bias);
     const int32_t dx = std::abs(xEnd - x);
     const int32_t dy = -std::abs(yEnd - y);
     const int32_t sx = x < xEnd ? 1 : -1;
@@ -617,6 +625,7 @@ std::vector<PixelCoord> LinePixels(int32_t x0_4, int32_t y0_4, int32_t x1_4, int
             y += sy;
         }
     }
+    if (NativeLines() && out.size() > 1) out.pop_back();
     return out;
 }
 

@@ -641,7 +641,7 @@ void Translate(const Batch& batch, const memory::LocalMemory& local, const clut:
     auto AddPlanes = [&](const Vertex& a, const Vertex& b, const Vertex& c, bool line) {
         const exact::Corner ca = ExactCorner(a, fst), cb = ExactCorner(b, fst), cc = ExactCorner(c, fst);
         exact::Basis basis;
-        if (line) basis = exact::LineBasis(ca, cb);
+        if (line) basis = exact::LineBasis(ca, cb, cpuref::LineBias());
         else if (!exact::TriangleBasis(ca, cb, cc, basis)) return false;
         setupWord = static_cast<float>(out.setups.size() * exact::kWords);
         exact::PrepareInto(out.setups.emplace_back(), basis, ca, cb, cc, fst, log2W, log2H);  // en su sitio, sin copias
@@ -742,6 +742,21 @@ void Translate(const Batch& batch, const memory::LocalMemory& local, const clut:
                     out.rect = haveRect ? UnionRects(out.rect, drawn) : drawn;
                     haveRect = true;
                     continue;
+                }
+                if (cpuref::NativeLines()) {
+                    // A escala: un pixel nativo de ancho en el eje menor, centrado en la linea, sin el ultimo extremo. Son dos triangulos,
+                    // iguales en las tres API; un punto suelto cubre su pixel.
+                    const bool wide = std::abs(b.x4 - a.x4) >= std::abs(b.y4 - a.y4);
+                    if (a.x4 == b.x4 && a.y4 == b.y4) a.x4 -= 8, b.x4 += 8;
+                    Vertex corner[4] = {a, a, b, b};
+                    for (int c = 0; c < 4; ++c) (wide ? corner[c].y4 : corner[c].x4) += c & 1 ? 8 : -8;
+                    draw.topology = gpu::GpuTopology::Triangles;
+                    draw.count = 3;
+                    for (int c : {0, 1, 2, 1, 2, 3}) out.vertices.push_back(ToGpuVertex(corner[c]));
+                    out.draws.push_back(draw);  // el primero; el segundo, abajo
+                    if (segmentPerDraw) out.drawSegments.push_back(segment);
+                    draw.first += 3;
+                    break;
                 }
                 const gpu::GpuVertex line[2] = {ToGpuVertex(a), ToGpuVertex(b)};
                 out.vertices.insert(out.vertices.end(), std::begin(line), std::end(line));
@@ -3437,6 +3452,7 @@ const PassTimings& Renderer::TimingTotals() const { return impl_->timingTotals_;
 std::uint64_t Renderer::TimedFrames() const { return impl_->timedFrames_; }
 
 void Renderer::SaveState(std::vector<std::uint8_t> &out) { if (core2_) core2_->SaveState(out); }
+void Renderer::SaveRegisters(std::vector<std::uint8_t> &out) const { if (core2_) core2_->SaveRegisters(out); }
 bool Renderer::LoadState(const std::uint8_t *data, std::size_t size) { return core2_ && core2_->LoadState(data, size); }
 
 void Renderer::SetMemory(const std::uint8_t *bytes) { if (core2_) core2_->SetMemory(bytes); }
@@ -4085,6 +4101,14 @@ bool Renderer::PrepareCore2Shaders(const std::function<void(std::size_t, std::si
         return false;
     }
     return core2_->PrepareShaders(progress, error);
+}
+
+bool Renderer::ReadyCore2Shaders(const std::function<void(std::size_t, std::size_t)>& progress, const std::atomic<bool>& stop, std::string& error) {
+    if (!core2_) {
+        error = "the shader cache belongs to CORE2 (COREGS_HW_CORE=2)";
+        return false;
+    }
+    return core2_->ReadyShaders(progress, stop, error);
 }
 
 const Counters& Renderer::GetCounters() const { return core2_ ? core2_->GetCounters() : impl_->counters; }

@@ -42,6 +42,7 @@ public:
     // when there is no cache to prepare.
     using ShaderProgress = core2::ShaderProgress;
     bool PrepareShaders(const ShaderProgress &progress, std::string &error) override;
+    bool ReadyShaders(const ShaderProgress &progress, const std::atomic<bool> &stop, std::string &error) override;
     // TASK-170: what the compile guard read at the start (variants quarantined on this card and driver after a run died
     // inside their compile; prepares one variant at a time after a parallel prepare died).
     using ShaderGuardState = core2::ShaderGuardState;

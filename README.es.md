@@ -4,11 +4,11 @@
 
 *Dragon Quest VIII de PlayStation 2, edición europea PAL, recompilado estáticamente para ejecutarse de forma nativa en tu PC.*
 
-**[Descargar la v0.0.1](https://github.com/Isaaki87/DQ8-NativeRecomp/releases/tag/v0.0.1)** · [Instalar](#instalación) · [Limitaciones](#estado-y-limitaciones) · [Comunicar un problema](https://github.com/Isaaki87/DQ8-NativeRecomp/issues/new/choose)
+**[Descargas](https://github.com/Isaaki87/DQ8-NativeRecomp/releases)** · [Instalar](#instalación) · [Limitaciones](#estado-y-limitaciones) · [Comunicar un problema](https://github.com/Isaaki87/DQ8-NativeRecomp/issues/new/choose)
 
 <a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Consíguelo en RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
-> **Experimental.** La versión 0.0.1 no superó la certificación final del propio proyecto: no se ha visto terminar una instalación completa desde el paquete final, y solo se ha medido en un equipo. Cuenta con encontrar fallos.
+> **Experimental.** La versión 0.0.2 ha pasado una certificación reducida, en un solo equipo. No se ha probado en un Windows recién instalado. Cuenta con encontrar fallos.
 >
 > **No incluye el juego.** Necesitas tu propia copia legítima de la edición europea PAL, SLES-53974.
 
@@ -227,7 +227,7 @@ Su regla principal es que **un guardado rápido nunca debe poner en peligro una 
 La disciplina interna del proyecto, no algo que use el jugador.
 
 - **SageClean** es una herramienta que audita la carpeta del proyecto: límites de tamaño, duplicados y datos del juego donde no deben estar. Solo informa; nunca borra.
-- **SageTest** es el nombre que dan los documentos de diseño a la validación contra una referencia congelada. En la v0.0.1 no es una herramienta aparte. Ese trabajo lo hacen las [pruebas](tests) y los comparadores de [tools](tools): código nativo frente a intérprete, memoria gráfica frente a su referencia y sonido frente al disco.
+- **SageTest** es el nombre que dan los documentos de diseño a la validación contra una referencia congelada. No es una herramienta aparte. Ese trabajo lo hacen las [pruebas](tests) y los comparadores de [tools](tools): código nativo frente a intérprete, memoria gráfica frente a su referencia y sonido frente al disco.
 
 ## Galería
 
@@ -280,7 +280,7 @@ Operación Alchemy se apoya en cuatro pilares:
 
 Start, o Esc, abre el menú de pausa.
 
-Conviene conocer el [aviso legal](#créditos-y-aviso-legal) antes de abrir el programa. En el paquete de la v0.0.1 ya va marcado como aceptado, así que puede no aparecer la primera vez. Está en **Créditos, Información legal**.
+Conviene conocer el [aviso legal](#créditos-y-aviso-legal) antes de abrir el programa. También está en **Créditos, Información legal**.
 
 **Actualizaciones.** Al abrirse, el lanzador pregunta a GitHub si hay una versión nueva. No envía nada tuyo ni de tu disco y no descarga nada sin tu permiso.
 
@@ -288,9 +288,9 @@ Conviene conocer el [aviso legal](#créditos-y-aviso-legal) antes de abrir el pr
 
 ## Estado y limitaciones
 
-### Implementado en la v0.0.1
+### Implementado en la v0.0.2
 
-Recompilación nativa en tu PC, los dos modos, las tres interfaces gráficas, x1 y x2, ZoomScaler, EchoAudio, ZING, Kazing Text, Adventure Launcher, Adventure Save, WHACK y la consulta de actualizaciones.
+Recompilación nativa en tu PC, los dos modos, las tres interfaces gráficas, x1 y x2, ajustes gráficos que cambian jugando, inversión de cámara, ZoomScaler, EchoAudio, ZING, Kazing Text, Adventure Launcher, Adventure Save, WHACK y la consulta de actualizaciones.
 
 ### Hardware
 
@@ -359,6 +359,7 @@ El logotipo, el mapa y el icono que enseña el lanzador en el paquete y en las c
 | [Charis SIL](https://software.sil.org/charis), SIL International | Letras | OFL 1.1 |
 | stb_image, xxHash | Imágenes y sumas de comprobación | MIT o dominio público; BSD 2-Clause |
 | Runtime de Visual C++ 2022, de Microsoft | Lo necesita ONNX Runtime | Condiciones de Microsoft |
+| DirectX Shader Compiler, de Microsoft | Los sombreadores de Direct3D 12 | Condiciones de Microsoft |
 
 Parte de lo que se sabe del sonido de la consola viene de la documentación **psx-spx**. El autor del runtime declara que consultó PCSX2, Play! y ps2sdk para saber cómo se comporta la consola.
 

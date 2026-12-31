@@ -280,10 +280,18 @@ void apply_update(const fs::path &root, const fs::path &fresh, const fs::path &f
     mark(folder, "nueva", version);
 }
 
+// Los temas que haya puesto el jugador se fueron con la carpeta temas/ de antes: la cambia entera la versión que actualiza. Se copian, no se mueven,
+// para que volver atrás la encuentre completa. Los que trae el paquete son los del paquete.
+static void keep_themes(const fs::path &root, const fs::path &old) {
+    std::error_code ec;
+    for (const auto &n : names(old / "temas"))
+        if (!fs::exists(root / "temas" / n, ec)) fs::copy(old / "temas" / n, root / "temas" / n, fs::copy_options::recursive, ec);
+}
+
 Settled settle_update(const fs::path &root, const fs::path &folder) {
     const auto [phase, version] = mark(folder);
     std::error_code ec;
-    if (phase == "nueva") return mark(folder, "probando", version), Settled{version, false};
+    if (phase == "nueva") return keep_themes(root, folder / "anterior"), mark(folder, "probando", version), Settled{version, false};
     if (phase == "sustituyendo" || phase == "probando" || phase == "volviendo") {
         const bool pending = !names(folder / "anterior").empty();
         mark(folder, "volviendo", version);

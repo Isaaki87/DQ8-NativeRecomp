@@ -6,7 +6,9 @@
 // same GLSL sources built to DXIL. This class only says how Direct3D 12 does it.
 #pragma once
 
+#include <filesystem>
 #include <memory>
+#include <vector>
 
 #include "../hw_dx12_device.hpp"
 #include "coregs/profile.h"
@@ -28,6 +30,7 @@ public:
   // GsDevice. The image handles for presentation are ID3D12Resource pointers, in layout DIRECT_QUEUE_COMMON.
   bool Ready() const override;
   bool PrepareShaders(const ShaderProgress &progress, std::string &error) override;
+  bool ReadyShaders(const ShaderProgress &progress, const std::atomic<bool> &stop, std::string &error) override;
   ShaderGuardState ShaderGuard() const override;
   bool Integrated() const override;
   std::uint64_t LocalBudget() const override;
@@ -82,8 +85,13 @@ public:
   std::string BarrierReport() const override;
 
 private:
+  friend bool WriteDxilPack(const std::filesystem::path &, const std::vector<std::uint32_t> &, std::string &);
   struct Impl;
   std::unique_ptr<Impl> impl_;
 };
+
+// DQ8 Native Recomp: the DXIL of these states (SpecKey after SpecKey) at every scale, for the product (core2_dxil_pack.hpp).
+// Needs dxcompiler.dll and no GPU. What was compiled stays in COREGS_HW_SHADER_CACHE for the next build.
+bool WriteDxilPack(const std::filesystem::path &path, const std::vector<std::uint32_t> &words, std::string &error);
 
 }  // namespace coregs::core2

@@ -11,7 +11,7 @@ namespace {
 // Una sola lista para leer y para escribir. `f(clave, campo, nombres...)`: con nombres, el valor es la posición; sin ellos, número, sí/no o texto.
 template <typename S, typename F> void each(S &s, F &&f) {
     f("modo_mejorado", s.enhanced), f("textos_hd", s.hd_text), f("formato_16_9", s.wide), f("vsync", s.vsync), f("musica_menus", s.menu_music);
-    f("generar_con_bateria", s.on_battery), f("vibracion", s.vibration), f("start_clasico", s.classic_start), f("mostrar_fps", s.show_fps), f("bienvenida_vista", s.welcomed), f("aviso_legal_aceptado", s.legal);
+    f("generar_con_bateria", s.on_battery), f("vibracion", s.vibration), f("camara_horizontal_invertida", s.camera_x), f("camara_vertical_invertida", s.camera_y), f("camara_elegida", s.camera_chosen), f("start_clasico", s.classic_start), f("mostrar_fps", s.show_fps), f("bienvenida_vista", s.welcomed), f("aviso_legal_aceptado", s.legal);
     f("iso", s.iso), f("tema", s.theme), f("versiones", s.releases);
     f("fps", s.fps, {30, 40, 50, 60}), f("salida", s.output, {0, 720, 900, 1080, 1440, 2160}), f("escala", s.scale, {1, 2}), f("volumen", s.volume, {});
     f("cinematicas", s.movies, {0, 720, 1080, 2160}), f("cinematicas_fps", s.movies_fps, {25, 60});

@@ -59,9 +59,9 @@ void languages(const std::filesystem::path &root, bool inject) {
 void settings(const std::filesystem::path &dir) {
     std::vector<std::string> notes;
     Settings s = Settings::load(dir / "nada.conf", notes);
-    check(s == Settings{} && notes.empty() && s.fps == 60 && s.hd_text && !s.enhanced && !s.on_battery && s.background == 0 && !s.language, "de fabrica");
+    check(s == Settings{} && notes.empty() && s.fps == 60 && s.hd_text && !s.enhanced && !s.on_battery && s.background == 0 && !s.language && !s.camera_x && !s.camera_y && !s.camera_chosen, "de fabrica");
     s.language = Language::french, s.enhanced = true, s.fps = 40, s.display = Display::window, s.output = 1440, s.wide = false, s.api = launch::GpuApi::d3d12, s.scale = 2, s.filter = launch::Filter::fsr1, s.vsync = false, s.volume = 35;
-    s.movies = 2160, s.movies_fps = 60, s.background = 3, s.on_battery = true, s.icons = IconChoice::nintendo, s.classic_start = true, s.show_fps = true, s.welcomed = true, s.iso = "D:/Juegos/Dragón Quest = VIII.iso";
+    s.movies = 2160, s.movies_fps = 60, s.background = 3, s.on_battery = true, s.icons = IconChoice::nintendo, s.classic_start = true, s.show_fps = true, s.welcomed = true, s.camera_y = true, s.camera_chosen = true, s.iso = "D:/Juegos/Dragón Quest = VIII.iso";
     s.save(dir / "a.conf");
     check(Settings::load(dir / "a.conf", notes) == s && notes.empty(), "guardar y leer");
     write(dir / "b.conf", "\xEF\xBB\xBF# comentario\r\nfps = 144\r\nescala=3\nvolumen = mucho\nvolumen = 900\nvsync = quiza\napi = glide\ntema = ../../otro\nbasura\nmodo_mejorado = si\n");
@@ -146,10 +146,13 @@ void updates(const std::filesystem::path &dir) {
         write(fresh / "DQ8 Native Recomp.exe", "nuevo"), write(fresh / "kit/kit.txt", "nuevo"), write(fresh / "extra/a", "nuevo"), write(fresh / "Partidas/principal/tarjeta.ps2", "ajena"), write(fresh / "config/launcher.conf", "ajena");
     };
     const auto is = [&](const char *what) { return slurp(root / "DQ8 Native Recomp.exe") == what && slurp(root / "kit/kit.txt") == what && slurp(root / "partidas/principal/tarjeta.ps2") == "mia" && slurp(root / "config/launcher.conf") == "mia"; };
-    lay(), apply_update(root, fresh, up, "0.0.2");
+    lay(), write(root / "temas/aventura/tema.conf", "viejo"), write(root / "temas/mio/tema.conf", "mio"), write(root / "temas/mio/img/logo.png", "mio"), write(root / "recursos/logo.png", "mio");
+    write(fresh / "temas/aventura/tema.conf", "nuevo");
+    apply_update(root, fresh, up, "0.0.2");
     check(is("nuevo") && !std::filesystem::exists(root / "kit/solo_viejo") && std::filesystem::exists(root / "extra/a"), "actualizacion puesta sin tocar lo del jugador");
     auto s = settle_update(root, up);
     check(s.fresh == "0.0.2" && !s.restored && !can_restore(up), "primer arranque de la nueva");
+    check(slurp(root / "temas/mio/tema.conf") == "mio" && slurp(root / "temas/mio/img/logo.png") == "mio" && slurp(root / "temas/aventura/tema.conf") == "nuevo" && slurp(root / "recursos/logo.png") == "mio", "los temas y los recursos del jugador siguen tras actualizar");
     confirm_update(up);
     s = settle_update(root, up);
     check(s.fresh.empty() && !s.restored && can_restore(up) && is("nuevo"), "la nueva se queda");

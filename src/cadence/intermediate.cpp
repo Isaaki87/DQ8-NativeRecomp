@@ -80,6 +80,16 @@ bool jumps(const std::uint32_t *a, const std::uint32_t *b, std::uint32_t words, 
     return false;
 }
 
+// La vista lleva el giro dentro de su traslación: en el campo, a 40.000 unidades del origen, girar dos grados la mueve miles. Lo que dice si
+// la cámara ha saltado es dónde está, que se saca de la propia matriz.
+bool view_jumps(const std::uint32_t *a, const std::uint32_t *b, float limit) {
+    for (int r = 0; r < 12; r += 4) {
+        if (std::fabs(dot(a + r, a + 12) - dot(b + r, b + 12)) > limit) return true;
+        if (dot(a + r, b + r) < kMinTurn * std::sqrt(dot(a + r, a + r) * dot(b + r, b + r))) return true;
+    }
+    return false;
+}
+
 // Subsecuencia común más larga (Myers) sobre las claves. Devuelve los emparejamientos o nada si hay demasiadas diferencias.
 bool align(const std::vector<Command> &a, const std::vector<Command> &b, std::vector<std::pair<std::uint32_t, std::uint32_t>> &out, std::uint32_t &edits) {
     const int n = static_cast<int>(a.size()), m = static_cast<int>(b.size());
@@ -112,6 +122,35 @@ bool align(const std::vector<Command> &a, const std::vector<Command> &b, std::ve
     }
     return false;
 }
+
+// Los registros que escribe un camino del GIF, envío tras envío: un paquete puede seguir en el siguiente.
+struct Registers {
+    std::uint64_t regs = 0;
+    std::uint32_t kind = 0, count = 1, at = 0, left = 0;  // registro por el que va, y cuántos (o cuartetos de imagen) quedan
+    // Con PRE, la etiqueta escribe PRIM.
+    template <class Fn> void read(const std::uint32_t *w, std::uint32_t words, Fn &&fn) {
+        for (std::uint32_t i = 0; i + 4 <= words; i += 4) {
+            if (!left) {
+                const std::uint64_t tag = w[i] | static_cast<std::uint64_t>(w[i + 1]) << 32;
+                regs = w[i + 2] | static_cast<std::uint64_t>(w[i + 3]) << 32, kind = tag >> 58 & 3, count = tag >> 60 ? static_cast<std::uint32_t>(tag >> 60) : 16, at = 0;
+                left = (tag & 0x7FFF) * (kind >= 2 ? 1 : count);
+                if (left && !kind && tag >> 46 & 1) fn(0u, static_cast<std::uint32_t>(tag >> 47 & 0x7FF));
+            } else if (kind >= 2) {
+                --left;
+            } else {
+                for (std::uint32_t k = 0; k < (kind ? 2u : 1u) && left; ++k, --left, at = (at + 1) % count) {
+                    const std::uint32_t reg = regs >> 4 * at & 15;
+                    fn(!kind && reg == 14 ? w[i + 2] & 0xFF : reg, w[i + k * 2]);
+                }
+            }
+        }
+    }
+};
+
+// TEX0 de color, no de paleta: en los 8 bits altos de la imagen que se ve, el juego guarda texturas.
+constexpr std::uint32_t target(std::uint32_t frame) { return (frame & 0x1FF) << 5 | (frame >> 16 & 0x3F) << 14; }
+constexpr std::uint32_t kUnknown = ~0u;  // lo dejó puesto otro camino
+constexpr bool picture(std::uint32_t tex0) { return (tex0 >> 20 & 0x3F) <= 1; }
 
 bool same_tags(const std::uint32_t *a, const std::uint32_t *b, std::uint32_t words) {
     for (std::uint32_t i = 0; i + 4 <= words;) {
@@ -154,8 +193,11 @@ void blend_screen(const std::uint32_t *a, const std::uint32_t *b, std::uint32_t 
 void Scene::parse() {
     commands.clear();
     interrupts.clear();
+    sources.clear();
     draws = 0;
     std::uint32_t cycle = 0x101;
+    Registers direct;
+    std::uint32_t prim = 0, tex0[2] = {~0u, ~0u}, frame[2] = {kUnknown, kUnknown};
     const auto count = static_cast<std::uint32_t>(words.size());
     for (std::uint32_t i = 0; i < count;) {
         const std::uint32_t code = words[i];
@@ -166,6 +208,16 @@ void Scene::parse() {
         if (c.at + c.words > count) break;
         const std::uint32_t o = op(code);
         draws += o == 0x14 || o == 0x15 || o == 0x17;
+        if (o == 0x50 || o == 0x51) direct.read(words.data() + c.at, c.words, [&](std::uint32_t reg, std::uint32_t value) {
+            if (reg == 0) prim = value;
+            else if (reg == 6 || reg == 7) tex0[reg - 6] = value;
+            else if (reg == 0x4C || reg == 0x4D) frame[reg - 0x4C] = target(value);
+            else if ((reg == 4 || reg == 5) && prim & 16) {  // vértice que dibuja, con textura
+                const std::uint32_t context = prim >> 9 & 1;
+                const Source s{tex0[context] & 0xFFFFF, frame[context]};
+                if (picture(tex0[context]) && (sources.empty() || !(sources.back() == s))) sources.push_back(s);
+            }
+        });
         // Las matrices van en V4_32 a direcciones fijas; la geometría, al doble búfer (bit 15).
         c.matrix = o == 0x6C && !(code & 0x8000);
         if (!c.matrix) {
@@ -193,6 +245,18 @@ void Scene::parse() {
     }
 }
 
+bool Scene::feeds(const std::vector<std::uint32_t> &shown, const std::vector<std::uint32_t> &work) const {
+    const auto in = [](const std::vector<std::uint32_t> &v, std::uint32_t x) { return std::find(v.begin(), v.end(), x) != v.end(); };
+    return std::any_of(sources.begin(), sources.end(), [&](const Source &s) { return in(shown, s.texture) && (s.frame == kUnknown || in(work, s.frame)); });
+}
+
+void frame_targets(const std::uint32_t *words, std::uint32_t count, std::vector<std::uint32_t> &out, std::vector<std::uint32_t> &read) {
+    Registers().read(words, count, [&](std::uint32_t reg, std::uint32_t value) {
+        if (reg == 0x4C || reg == 0x4D) out.push_back(target(value));     // FRAME
+        if (reg == 6 || reg == 7) read.push_back(value & 0xFFFFF);  // TEX0
+    });
+}
+
 Match match(const Scene &before, const Scene &after) {
     const auto start = std::chrono::steady_clock::now();
     Match m;
@@ -207,13 +271,15 @@ Match match(const Scene &before, const Scene &after) {
         if (!std::memcmp(p, q, b.words * 4)) return;
         const bool direct = op(b.code) == 0x50 || op(b.code) == 0x51;
         if (!b.matrix && !direct) return;  // vértices: otra pieza del mapa puede tener la misma forma
-        bool hold = b.matrix && jumps(p, q, b.words, limit);
+        const bool view = b.matrix && (b.code & 0x3FF) == kViewAddress && b.words >= 16 && matrix_block(p) && matrix_block(q);
+        const auto leaps = [&](float most) { return view ? view_jumps(p, q, most) : jumps(p, q, b.words, most); };
+        bool hold = b.matrix && leaps(limit);
         // Con la matriz de un objeto van detrás sus luces y parámetros: si en ese sitio de la lista hay ahora otro, se queda todo.
         if (b.matrix && b.words >= 16 && matrix_block(p) && matrix_block(q)) held_object = hold;
         else if (b.matrix && held_object) hold = true;
         if (direct && !same_tags(p, q, b.words)) return;
         if (b.matrix) ++m.moved, m.held += hold;
-        if (hold && (b.code & 0x3FF) == kViewAddress && jumps(p, q, b.words, kMaxStep)) m.cut = true;
+        if (hold && (b.code & 0x3FF) == kViewAddress && leaps(kMaxStep)) m.cut = true;
         if (!hold) m.pairs.push_back({a.at, b.at, b.words, direct});
     };
     std::uint32_t i = 0, j = 0;

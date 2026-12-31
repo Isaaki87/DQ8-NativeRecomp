@@ -181,7 +181,15 @@ void App::draw(double at) {
     }
     const auto status = [&](const std::string &s, double from) { ui_.text(ui_.columns() / 2, ui_.rows() * 0.86f, 28, theme_.text.with(static_cast<float>(std::clamp((at - from) / 0.4, 0.0, 1.0))), s, Align::center); };
     if (stage_ == Stage::boot) ui_.picture_logo(logo_, std::clamp((at - boot_at_ - 0.2) / fade, 0.0, 1.0), 0.45f), status(tr(boot_text_), boot_at_ + 0.5);
-    else if (stage_ == Stage::loading) ui_.picture_logo(logo_, 1, 0.45f), status(tr(Text::boot_adventure), cover_at_);
+    else if (stage_ == Stage::loading) {
+        ui_.picture_logo(logo_, 1, 0.45f);
+        if (Progress g; preparing(g)) {
+            const float wide = std::min(1100.0f, ui_.columns() - 160);
+            float x = ui_.columns() - 44;
+            ui_.panel((ui_.columns() - wide) / 2 - 50, ui_.rows() * 0.82f - 52, wide + 100, 156), ui_.bar(g, (ui_.columns() - wide) / 2, ui_.rows() * 0.82f, wide, at);
+            ui_.hint(x, ui_.rows() - 34, icons(), Nav::back, tr(Text::s_shaders_skip));
+        } else status(tr(Text::boot_adventure), cover_at_);
+    }
     else {
         // Se ve la última página, y debajo de un diálogo, la que lo abrió.
         std::size_t first = pages_.size();
@@ -288,7 +296,16 @@ Icons App::icons() const {
 }
 
 void App::input() {
-    if (stage_ == Stage::loading) return void(window_.take_input());
+    if (stage_ == Stage::loading) {  // solo se puede dejar de esperar
+        bool skip = false;
+        for (const gfx::Input &e : window_.take_input())
+            if (e.kind == gfx::Input::Kind::key) pad_last_ = false, skip = skip || (e.code == VK_ESCAPE && !e.repeat);
+        const std::uint16_t b = window_.pad(false).buttons, fresh = b & static_cast<std::uint16_t>(~held_);
+        if (b) pad_last_ = true;
+        held_ = b;
+        if (Progress g; (skip || fresh & 8192) && preparing(g)) control_->skip_shaders = true;
+        return;
+    }
     const double at = now();
     for (const gfx::Input &e : window_.take_input()) {
         using Kind = gfx::Input::Kind;
@@ -410,6 +427,7 @@ std::string App::describe() {
     std::string s = std::string("fase=") + stages[static_cast<int>(stage_)];
     if (stage_ == Stage::boot) return s;
     if (control_) s += " sesion=" + std::to_string(static_cast<int>(control_->phase()));
+    if (Progress g; preparing(g)) s += " avance=\"" + g.label + "\" parte=" + std::to_string(g.part) + " \"" + g.detail + "\"";
     if (pages_.empty()) return s;
     const Page &p = *pages_.back();
     s += " paginas=" + std::to_string(pages_.size()) + " titulo=\"" + p.title + "\"";
@@ -463,6 +481,7 @@ void App::step_script() {
     else if (verb == "tamano") { unsigned w = 0, h = 0; if (std::sscanf(rest.c_str(), "%ux%u", &w, &h) == 2) window_.set_mode(gfx::Window::Mode::windowed, w, h); }
     else if (verb == "vueltas") turns_ = number(0) / 1000.0;  // milésimas de vuelta del fondo
     else if (verb == "pausa") pause_now();
+    else if (verb == "saltar") { if (Progress g; preparing(g)) control_->skip_shaders = true; else std::printf("guion: no hay nada que saltar\n"), exit_ = 3; }
     else if (verb == "hablar") control_->talk();
     else if (verb == "juego") {  // lo que hay en pantalla en el juego, sin la interfaz: solo en la pausa
         auto g = control_ ? control_->game() : session::Game{};

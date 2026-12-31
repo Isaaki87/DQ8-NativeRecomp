@@ -34,6 +34,7 @@ public:
 
     bool Ready() const override { return ready_; }
     bool PrepareShaders(const ShaderProgress &progress, std::string &error) override;
+    bool ReadyShaders(const ShaderProgress &progress, const std::atomic<bool> &stop, std::string &error) override;
     ShaderGuardState ShaderGuard() const override;
     bool Integrated() const override { return inner_.Integrated(); }
     std::uint64_t LocalBudget() const override;

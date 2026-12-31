@@ -10,6 +10,7 @@
 #include "core2_api_counts.hpp"
 #include "core2_draw_rules.hpp"
 #include "core2_ring.hpp"
+#include "core2_state_list.hpp"
 #include "core2_whole_clear.hpp"
 #include "config/irongs_config.hpp"
 
@@ -231,6 +232,16 @@ struct Gpu::Impl {
   // each command cost more than the one before it.
   static constexpr std::uint32_t kSubmitEveryOps = 512;
   std::uint32_t opsSinceSubmit = 0;
+  // DQ8 Native Recomp (2026-12-29): with everything submitted already drawn, the recording is submitted from this many batches on
+  // instead of waiting for `submitEvery`. The first batches of a scene come slowly and an integrated GPU idled 4-5 ms with work ready.
+  // Integrated GPUs only: on an RTX 4080 SUPER it cut the extra images to a third and slowed the game down. COREGS_CORE2_SUBMIT_IDLE=0 / 1
+  // forces it off / on (A/B, tests).
+  static constexpr std::uint32_t kSubmitIdle = 2;
+  bool submitWhenIdle = false;  // decided at Init
+  bool gpu_idle() const {
+    const Slot &last = slots[lastSubmitted];
+    return !last.inFlight || coregs_hw_vkWaitForFences(device, 1, &last.fence, VK_TRUE, 0) == VK_SUCCESS;
+  }
   bool note_op(std::string &error) { return submitEvery == 0 || ++opsSinceSubmit < kSubmitEveryOps || submit(false, error); }
   // TASK-178 (O1 of docs/hw-renderer-spec/STUDY-FRAME-DOWNLOAD-COST.md): a waited submission (a readback: Reduce,
   // ReduceMany, ReadClut) drains the queue, and the GPU then idles until the next submission, which came `submitEvery`
@@ -334,6 +345,9 @@ struct Gpu::Impl {
   std::map<std::pair<VkImageView, VkImageView>, VkFramebuffer> ropFramebuffers;
   VkPipeline pipelines[3] = {};  // points, lines, triangles
   VkPipeline interlockTriangles = VK_NULL_HANDLE;
+  // DQ8 Native Recomp (2026-12-29): las lineas, tambien en el orden que da la grafica. Sin esto cada linea que toca a otra lleva una
+  // espera completa: a x2 eran entre el 20 y el 50 % del coste de una imagen. COREGS_CORE2_ORDERED_LINES=0 lo quita (A/B).
+  VkPipeline interlockLines = VK_NULL_HANDLE;
   // TASK-179: points are gl_PointSize = scale wide, which above one pixel needs largePoints. Without it (or with a largest
   // point size under the scale) pipelines[0] draws each point as two triangles (hw_vertex.vert, HWR_POINT_QUAD): a
   // triangle list reading the point's vertex record once per instance, drawn six vertices per point. The square is the
@@ -1088,6 +1102,13 @@ struct Gpu::Impl {
     h = hash_shader_words(h, sh::hw_pixel_uber_core2_rop_words, sh::hw_pixel_uber_core2_rop_word_count);
     h = hash_shader_words(h, sh::hw_pixel_uber_core2_rop_blend_words, sh::hw_pixel_uber_core2_rop_blend_word_count);
     shaderSetHash = h;
+    // DQ8 Native Recomp: pipelines of other shaders would never be asked for again and only fill the file. The list stays.
+    std::vector<SpecKey> listed;
+    std::uint64_t listSet = h;
+    if (read_state_list(shaderCacheFolder / "variants.bin", "GT4VARS1", listed, &listSet) && listSet != h) {
+      std::fprintf(stderr, "[core2] shader cache: made for other shaders, compiled again\n");
+      for (const char *name : {"pipelines.bin", "pipelines.sum", "prepared.bin"}) std::filesystem::remove(shaderCacheFolder / name, ignored);
+    }
     // A cache from another driver or card is refused by the driver through its own header: it then starts empty.
     // G6: the driver checks only that header. A damaged body (a full disk, a power cut) would go into it as it is, so its size and
     // hash are kept beside the file; one that does not match is not used. Without that second file (an older cache) it is.
@@ -1119,19 +1140,11 @@ struct Gpu::Impl {
     if (shaderCacheFolder.empty() || specMode != SpecMode::async) return;
     const char *preparing = ::irongs::config::Raw(::irongs::config::Switch::COREGS_HW_SHADER_PREPARE);  // IN-507: PrepareShaders compiles them itself
     if (preparing && *preparing) return;
-    const std::vector<std::uint8_t> bytes = read_whole_file(shaderCacheFolder / "variants.bin");
-    VariantFileHeader header;
-    const VariantFileHeader wanted;
-    if (bytes.size() < sizeof header) return;
-    std::memcpy(&header, bytes.data(), sizeof header);
-    if (std::memcmp(header.magic, wanted.magic, sizeof header.magic) != 0 || header.shaderSet != shaderSetHash ||
-        header.keyWords != wanted.keyWords || bytes.size() != sizeof header + std::size_t{header.count} * sizeof(SpecKey)) {
-      return;
-    }
+    std::vector<SpecKey> stored;
+    if (!read_state_list(shaderCacheFolder / "variants.bin", "GT4VARS1", stored)) return;
     std::lock_guard<std::mutex> lock(specMutex);
-    for (std::uint32_t i = 0; i < header.count && specSeen.size() < kMaxSpecPipelines; ++i) {
-      SpecKey key;
-      std::memcpy(key.data(), bytes.data() + sizeof header + i * sizeof(SpecKey), sizeof(SpecKey));
+    for (const SpecKey &key : stored) {
+      if (specSeen.size() >= kMaxSpecPipelines) break;
       const std::uint32_t rop = key[kSpecFieldCount + 2];
       if (rop != 0 && rop != kPlainWord && rop != kPlainEffectWord && (!ropOn || (rop_blend_mode(rop) && ropBlendModule == VK_NULL_HANDLE))) continue;
       if (!specSeen.insert(key).second) continue;
@@ -1183,7 +1196,7 @@ struct Gpu::Impl {
   }
 
   // The shipped list and the sessions' own, without what this card never asks for.
-  std::vector<SpecKey> variants_to_prepare() const {
+  std::vector<SpecKey> variants_to_prepare(const std::vector<SpecKey> &others = {}) const {
     std::vector<SpecKey> keys;
     std::unordered_set<SpecKey, SpecKeyHash> seen;
     const auto add = [&](const std::uint32_t *words) {
@@ -1202,7 +1215,7 @@ struct Gpu::Impl {
     const VariantFileHeader expected;
     if (bytes.size() >= sizeof header) {
       std::memcpy(&header, bytes.data(), sizeof header);
-      if (std::memcmp(header.magic, expected.magic, sizeof header.magic) == 0 && header.shaderSet == shaderSetHash &&
+      if (std::memcmp(header.magic, expected.magic, sizeof header.magic) == 0 &&
           header.keyWords == expected.keyWords && bytes.size() == sizeof header + std::size_t{header.count} * sizeof(SpecKey)) {
         for (std::uint32_t i = 0; i < header.count; ++i) {
           std::uint32_t words[kKeyWords];
@@ -1211,6 +1224,7 @@ struct Gpu::Impl {
         }
       }
     }
+    for (const SpecKey &key : others) add(key.data());
     return keys;
   }
 
@@ -2616,6 +2630,7 @@ Gpu::~Gpu() {
   std::string ignored;
   s.submit(true, ignored);
   for (VkPipeline pipeline : s.specAll) coregs_hwd_vkDestroyPipeline(s.device, pipeline, nullptr);
+  if (s.interlockLines) coregs_hwd_vkDestroyPipeline(s.device, s.interlockLines, nullptr);
   for (Image &image : s.images) s.release(image);
   for (Image &image : s.doomed) s.release(image);
   for (Image &image : s.recycled) s.release(image);
@@ -2739,6 +2754,89 @@ bool Gpu::PrepareShaders(const ShaderProgress &progress, std::string &error) {
   return true;
 }
 
+// DQ8 Native Recomp (2026-12-30): as PrepareShaders, but the pipelines are kept, so nothing is built twice, and it can stop.
+bool Gpu::ReadyShaders(const ShaderProgress &progress, const std::atomic<bool> &stop, std::string &error) {
+  Impl &s = *impl_;
+  if (s.shaderCacheFolder.empty() || s.specMode != Impl::SpecMode::async || !s.pipelineCache) {
+    error = "no shader cache to prepare (COREGS_HW_SHADER_CACHE)";
+    return false;
+  }
+  std::vector<SpecKey> keys = s.variants_to_prepare(states_of_every_api(s.shaderCacheFolder));
+  std::erase_if(keys, [&](const SpecKey &key) { return !s.specSeen.insert(key).second; });  // already asked for
+  const auto kept = [&] {
+    std::size_t size = 0;
+    return coregs_hwd_vkGetPipelineCacheData(s.device, s.pipelineCache, &size, nullptr) == VK_SUCCESS ? size : std::size_t{0};
+  };
+  const auto start = std::chrono::steady_clock::now();
+  const std::size_t before = kept();
+  {
+    std::lock_guard<std::mutex> lock(s.specMutex);
+    s.specKnown = keys;
+    s.specKnownFromFile = keys.size();
+  }
+  if (!keys.empty()) progress(0, keys.size());
+  std::atomic<std::size_t> next{0}, done{0};
+  const unsigned hardware = std::thread::hardware_concurrency(), count = s.serialPrepare || hardware < 2u ? 1u : hardware - 1u;
+  std::vector<std::thread> workers;
+  for (unsigned i = 0; i < count; ++i) {
+    workers.emplace_back([&] {
+#ifdef _WIN32
+      SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+#endif
+      while (!stop.load()) {
+        const std::size_t index = next.fetch_add(1);
+        if (index >= keys.size()) return;
+        std::string compileError;
+        const auto from = std::chrono::steady_clock::now();
+        if (!s.begin_compile(keys[index])) return;
+        const VkPipeline pipeline = s.make_specialised(keys[index], compileError);
+        s.end_compile(keys[index]);
+        const auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - from);
+        {
+          std::lock_guard<std::mutex> lock(s.specMutex);
+          s.note_compile(static_cast<std::uint64_t>(ns.count()));
+          if (pipeline) s.specDone.push_back({keys[index], pipeline}), s.specAll.push_back(pipeline);
+          else if (s.specFailures++ == 0) std::fprintf(stderr, "[core2] a variant did not compile (%s); its draws keep the uber pipeline\n", compileError.c_str());
+        }
+        done.fetch_add(1);
+      }
+    });
+  }
+  // A cut power loses at most half a minute.
+  auto lastSave = start;
+  for (std::size_t reported = 0; done.load() < keys.size() && !stop.load() && !s.abandoned.load();) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    if (const std::size_t now = done.load(); now != reported && now < keys.size()) progress(reported = now, keys.size());
+    if (std::chrono::steady_clock::now() - lastSave > std::chrono::seconds(30)) {
+      {
+        std::lock_guard<std::mutex> lock(s.specMutex);
+        s.specKnownChanged = true;
+      }
+      s.save_shader_cache();
+      lastSave = std::chrono::steady_clock::now();
+    }
+  }
+  for (std::thread &worker : workers) worker.join();
+  if (s.abandoned.load()) {
+    error = "the prepare stopped inside a compile (COREGS_CORE2_TEST_COMPILE_ABANDON)";
+    return false;
+  }
+  const std::size_t taken = std::min(next.load(), keys.size()), after = kept();
+  {
+    std::lock_guard<std::mutex> lock(s.specMutex);
+    std::vector<SpecKey> written;
+    s.specKnownChanged = !read_state_list(s.shaderCacheFolder / "variants.bin", "GT4VARS1", written) || written != keys || after != before;
+    s.specQueue.insert(s.specQueue.end(), keys.begin() + static_cast<std::ptrdiff_t>(taken), keys.end());
+    s.take_spec_results();
+  }
+  s.save_shader_cache();
+  if (taken < keys.size() && !s.specThread.joinable()) s.specThread = std::thread([&s] { s.spec_worker(); });
+  if (!keys.empty()) progress(taken, keys.size());
+  std::fprintf(stderr, "[core2] shaders ready: %zu of %zu, cache %zu -> %zu KiB, %.0f ms\n", taken, keys.size(), before / 1024u, after / 1024u,
+               std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+  return true;
+}
+
 Gpu::ShaderGuardState Gpu::ShaderGuard() const {
   ShaderGuardState state;
   state.quarantined = impl_->quarantined.size() + impl_->helperQuarantined.load();
@@ -2827,6 +2925,8 @@ bool Gpu::Init(const gpu::VulkanHandles &handles, RasterScale scale, float shift
   }
   if (s.slotCount == 0) s.slotCount = s.integrated ? 8u : 16u;  // IN-517
   if (s.submitEvery == Impl::kSubmitEveryAtInit) s.submitEvery = s.integrated ? 32u : 160u;  // TASK-134
+  const char *idle = ::irongs::config::Raw(::irongs::config::Switch::COREGS_CORE2_SUBMIT_IDLE);
+  s.submitWhenIdle = idle ? std::strcmp(idle, "0") != 0 : s.integrated;
   // TASK-178: off by default until the A/B on the Avell decides (desktop runs: docs/hw-renderer-spec/STUDY-FRAME-DOWNLOAD-COST.md).
   if (s.submitAfterWait == Impl::kSubmitEveryAtInit) s.submitAfterWait = 0u;
   const VkBufferUsageFlags stagingUsage =
@@ -3051,6 +3151,10 @@ bool Gpu::Init(const gpu::VulkanHandles &handles, RasterScale scale, float shift
     if (!s.interlockModule) return false;
     s.interlockTriangles = s.make_graphics(VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, s.interlockModule, error);
     if (!s.interlockTriangles) return false;
+    if (::irongs::config::Flag(::irongs::config::Switch::COREGS_CORE2_ORDERED_LINES)) {
+      s.interlockLines = s.make_graphics(VK_PRIMITIVE_TOPOLOGY_LINE_LIST, s.interlockModule, error);
+      if (!s.interlockLines) return false;
+    }
     s.interlock = true;
   }
   s.patchModule = s.make_module(coregs::shaders::core2_patch_words, coregs::shaders::core2_patch_word_count, error);
@@ -3306,8 +3410,8 @@ bool Gpu::Init(const gpu::VulkanHandles &handles, RasterScale scale, float shift
   s.ready = true;
   std::fprintf(stderr, "[core2] ready: scale %g, shift %.3f, pixel interlock %s, max native side %u\n", static_cast<double>(s.scale.Value()),
                static_cast<double>(s.shift), s.interlock ? "yes" : "no", MaxNativeSide());
-  std::fprintf(stderr, "[core2] submissions: %u slots, every %u batches, after a wait %u batches (TASK-178 COREGS_CORE2_SUBMIT_AFTER_WAIT, 0 = off)\n",
-               s.slotCount, s.submitEvery, s.submitAfterWait);
+  std::fprintf(stderr, "[core2] submissions: %u slots, every %u batches%s, after a wait %u batches (TASK-178 COREGS_CORE2_SUBMIT_AFTER_WAIT, 0 = off)\n",
+               s.slotCount, s.submitEvery, s.submitWhenIdle ? " or when the GPU is idle" : "", s.submitAfterWait);
   return true;
 }
 
@@ -3905,8 +4009,10 @@ bool Gpu::Draw(const DrawBatch &batch, std::string &error) {
     record.ropHeight = frame->height;
     s.stats.ropBatches++;
   }
+  const bool orderedLines = s.interlockLines != VK_NULL_HANDLE && !record.rop && !triCompute &&
+                            std::all_of(batch.draws->begin(), batch.draws->end(), [](const gpu::GpuDraw &d) { return d.topology == gpu::GpuTopology::Lines; });
   bool allTriangles = s.interlock || record.rop;
-  for (const gpu::GpuDraw &draw : *batch.draws) allTriangles = allTriangles && draw.topology == gpu::GpuTopology::Triangles;
+  for (const gpu::GpuDraw &draw : *batch.draws) allTriangles = allTriangles && (orderedLines || draw.topology == gpu::GpuTopology::Triangles);
   if (triCompute) {
     // Lab: one dispatch, no commands (record_draw).
     const std::uint32_t base = static_cast<std::uint32_t>((vertexOffset + vertexBytes) / 4u);
@@ -3955,10 +4061,10 @@ bool Gpu::Draw(const DrawBatch &batch, std::string &error) {
     }
     Impl::DeferredCommand command;
     if (end > first && scissorOf(x0, y0, x1, y1, command.scissor)) {
-      command.pipeline = record.rop ? ropPipeline : VK_NULL_HANDLE;
+      command.pipeline = record.rop ? ropPipeline : orderedLines ? s.interlockLines : VK_NULL_HANDLE;
       // IN-496: a batch over at least 40% of the target, on an interlock GPU, whose triangles share no pixel. Each costs two
       // waits, so a smaller one gains nothing.
-      if (!record.rop && s.interlock && s.plainDisjoint && batch.draws->size() <= 64u &&
+      if (!record.rop && !orderedLines && s.interlock && s.plainDisjoint && batch.draws->size() <= 64u &&
           covers_much_of_target(x0, y0, x1, y1, sc, frame->width, frame->height)) {
         if (batch_is_disjoint(batch, s.disjointGroup)) {
           namespace g = gpu::gpufield;
@@ -4217,7 +4323,7 @@ bool Gpu::Draw(const DrawBatch &batch, std::string &error) {
   // not 0), every later one after submitEvery.
   const bool afterWait = s.afterWait;
   const std::uint32_t every = afterWait ? s.submitAfterWait : s.submitEvery;
-  if (every != 0 && ++s.batchesSinceSubmit >= every) {
+  if (every != 0 && (++s.batchesSinceSubmit >= every || (s.submitWhenIdle && s.batchesSinceSubmit >= Impl::kSubmitIdle && s.gpu_idle()))) {
     if (!s.submit(false, error)) return false;
     s.stats.midFrameSubmissions++;
     if (afterWait) s.stats.afterWaitSubmissions++;

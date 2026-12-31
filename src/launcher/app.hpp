@@ -3,6 +3,7 @@
 // Adventure Launcher: una ventana, un proceso. Las páginas están en app_*.cpp.
 #pragma once
 #include "gfx/window.hpp"
+#include "launch/dq8_camera.hpp"
 #include "launcher/builder.hpp"
 #include "launcher/disc.hpp"
 #include "launcher/language.hpp"
@@ -103,6 +104,7 @@ private:
     launch::LaunchConfig game_config() const;
     void order(session::Order o);                     // la manda cuando la sesión pueda atenderla; la primera la crea
     void tick_game();
+    bool preparing(Progress &g);
     void answered(const session::Reply &r);
     void reopen(const std::string &why);
     void end_game();                                  // espera a que la sesión termine de guardar
@@ -140,6 +142,10 @@ private:
     Item save_item(const SaveEntry &e);
     std::string moment(std::int64_t when) const;
     void play_input();
+    int camera() const;
+    void back_to_game(bool talk);
+    std::optional<launch::Graphics> new_graphics() const;  // los que harían falta si no son los que hay en marcha
+    void apply_graphics(launch::Graphics g, std::function<void()> then);
     void pause_now() { if (stage_ == Stage::playing) control_->ask_pause(); }
     bool in_game() const { return stage_ == Stage::paused; }
     std::filesystem::path profile_dir() const { return args_.data / "partidas" / util::from_utf8(args_.profile); }
@@ -180,6 +186,8 @@ private:
     session::Result result_;
     std::thread game_thread_;
     std::optional<session::Order> waiting_;
+    std::function<void()> then_;            // lo que se iba a hacer cuando hubo que rehacer los gráficos
+    launch::Graphics wanted_;
     std::optional<save::Identity> identity_;
     session::Game game_;
     Saves saves_;
@@ -189,7 +197,7 @@ private:
     bool asked_close_ = false, from_pause_ = false;
     std::string script_file_, name_, notice_, whack_error_;
     double cover_end_ = 0, welcome_until_ = 0, overlay_at_ = 0;
-    double notice_at_ = 0, cover_at_ = 0, start_down_ = 0, fps_at_ = 0;
+    double notice_at_ = 0, cover_at_ = 0, shaders_at_ = 0, start_down_ = 0, fps_at_ = 0;
     std::uint64_t fps_from_ = 0;
     std::string fps_text_;
     bool start_held_ = false, start_used_ = false, upper_ = true;

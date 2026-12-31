@@ -49,9 +49,10 @@ const char *options_help() {
            "  --gs software|hardware      quien dibuja: referencia por software (por defecto) o AlchemyGS\n"
            "  --api auto|vulkan|d3d12|d3d11   API grafica (auto: la que elige IronCaps para esta tarjeta)\n"
            "  --adaptador NOMBRE          parte del nombre de la tarjeta grafica\n"
-           "  --escala 1|1.25|1.5|1.75|2  resolucion interna; x2 es el maximo\n"
+           "  --escala 1|1.25|1.5|1.75|2|3  resolucion interna; x3 es el maximo\n"
            "  --modo original|pc          original: la fluidez de PlayStation 2 (por defecto); pc: mas imagenes, el mismo ritmo de juego (experimental)\n"
            "  --fps 30|40|50|60           Modo PC: imagenes por segundo como mucho (por defecto, 60)\n"
+           "  --depthhle si|no            Modo PC, experimental: las lecturas de profundidad del juego, en la CPU (por defecto, no)\n"
            "  --textos original|hd        letras del juego, o Kazing Text (por defecto con GPU): las mismas palabras a la resolucion de salida\n"
            "  --filtro lanczos|bilineal|fsr1  ZoomScaler, del tamano interno al de la ventana\n"
            "  --cinematicas original|720|1080|2160  las restauradas con alchemy_zing; donde falten, la original\n"
@@ -60,6 +61,7 @@ const char *options_help() {
            "  --cinematicas-dir DIR       donde estan (por defecto, cinematicas)\n"
            "  --hilos 1|2|3               1: todo en uno; 2: emulacion y render; 3: ademas VU1 (por defecto)\n"
            "  --cache-shaders DIR         guarda los shaders compilados para arrancar antes\n"
+           "  --preparar-shaders si|no    con --cache-shaders: antes de empezar, los de la API y la escala elegidas (por defecto, no)\n"
            "  --sin-sonido                no abre la tarjeta de sonido\n"
            "  --volumen 0..100            volumen general\n"
            "  --latencia-audio MS         cola de sonido, de 40 a 300 (por defecto, 60); mas alta aguanta mejor un equipo lento\n"
@@ -81,7 +83,7 @@ std::vector<std::string> parse(const std::vector<std::string> &args, LaunchConfi
         if (a == "--pantalla-completa") { c.graphics.fullscreen = true; continue; }
         if (a == "--sin-sonido") { c.audio.enabled = false; continue; }
         if (a == "--sin-ritmo") { c.no_pacing = true; continue; }
-        static const char *const known[] = {"--volumen", "--latencia-audio", "--grabar-audio", "--grabar-salida", "--medir-audio", "--gs", "--api", "--adaptador", "--escala", "--modo", "--fps", "--filtro", "--textos", "--hilos", "--cinematicas", "--cinematicas-fps", "--cinematicas-fondo", "--cinematicas-dir", "--cache-shaders", "--elf", "--iso", "--perfiles", "--perfil", "--inicio", "--idioma", "--aspecto", "--heroe", "--diario", "--reanudar", "--guardar-estado", "--cargar-estado", "--reloj", "--parar", "--grabar-mando", "--repetir-mando", "--cpu", "--vu1", "--grabar-vu1", "--simd", "--huellas", "--fotogramas", "--tiempos", "--sin-traducir", "--whack"};
+        static const char *const known[] = {"--volumen", "--latencia-audio", "--grabar-audio", "--grabar-salida", "--medir-audio", "--gs", "--api", "--adaptador", "--escala", "--modo", "--fps", "--depthhle", "--filtro", "--textos", "--hilos", "--cinematicas", "--cinematicas-fps", "--cinematicas-fondo", "--cinematicas-dir", "--cache-shaders", "--preparar-shaders", "--elf", "--iso", "--perfiles", "--perfil", "--inicio", "--idioma", "--aspecto", "--heroe", "--diario", "--reanudar", "--guardar-estado", "--cargar-estado", "--reloj", "--parar", "--grabar-mando", "--repetir-mando", "--cpu", "--vu1", "--grabar-vu1", "--simd", "--huellas", "--fotogramas", "--tiempos", "--cambiar-graficos", "--sin-traducir", "--whack"};
         if (std::find(std::begin(known), std::end(known), a) == std::end(known)) { errors.push_back("opcion desconocida: " + a); continue; }
         if (i + 1 >= args.size()) { errors.push_back("falta el valor de " + a); break; }
         const std::string &v = args[++i];
@@ -124,6 +126,7 @@ std::vector<std::string> parse(const std::vector<std::string> &args, LaunchConfi
         } else if (a == "--grabar-vu1") c.vu1_record = util::from_utf8(v);
         else if (a == "--adaptador") c.graphics.adapter = v;
         else if (a == "--cache-shaders") c.graphics.shader_cache = util::from_utf8(v);
+        else if (a == "--preparar-shaders") { if (v == "si" || v == "no") c.graphics.prepare_shaders = v == "si"; else wrong(); }
         else if (a == "--gs") {
             if (v == "software") c.graphics.hardware = false;
             else if (v == "hardware") c.graphics.hardware = true;
@@ -135,10 +138,10 @@ std::vector<std::string> parse(const std::vector<std::string> &args, LaunchConfi
             else if (v == "d3d11") c.graphics.api = GpuApi::d3d11;
             else wrong();
         } else if (a == "--escala") {
-            static const char *const steps[] = {"1", "1.25", "1.5", "1.75", "2"};
+            static const char *const steps[] = {"1", "1.25", "1.5", "1.75", "2", "3"};
             const auto it = std::find(std::begin(steps), std::end(steps), v);
             if (it == std::end(steps)) wrong();
-            else c.graphics.scale_quarters = 4 + static_cast<std::uint32_t>(it - std::begin(steps));
+            else c.graphics.scale_quarters = v == "3" ? 12 : 4 + static_cast<std::uint32_t>(it - std::begin(steps));
         } else if (a == "--modo") {
             if (v == "original") c.graphics.experience = Experience::original;
             else if (v == "pc") c.graphics.experience = Experience::pc;
@@ -146,6 +149,9 @@ std::vector<std::string> parse(const std::vector<std::string> &args, LaunchConfi
         } else if (a == "--fps") {
             unsigned n = 0;
             if (number(v, n) && (n == 30 || n == 40 || n == 50 || n == 60)) c.graphics.fps = n, c.graphics.fps_given = true;
+            else wrong();
+        } else if (a == "--depthhle") {
+            if (v == "si" || v == "no") c.graphics.depth_hle = v == "si";
             else wrong();
         } else if (a == "--textos") {
             c.graphics.hd_text_given = true;
@@ -192,7 +198,17 @@ std::vector<std::string> parse(const std::vector<std::string> &args, LaunchConfi
             else c.trace = util::from_utf8(v.substr(colon + 1));
         } else if (a == "--reloj") { if (!number(v, c.console_clock) || c.console_clock < 0) wrong(); }
         else if (a == "--parar") { if (!number(v, c.stop_at) || !c.stop_at) wrong(); }
-        else {
+        else if (a == "--cambiar-graficos") {  // CAMPO:API:ESCALA:MODO, con los mismos valores que --api, --escala y --modo
+            std::vector<std::string> part{""};
+            for (const char ch : v)
+                if (ch == ':') part.emplace_back();
+                else part.back() += ch;
+            GraphicsChange g;
+            LaunchConfig one;
+            if (part.size() != 4 || !number(part[0], g.vblank) || !g.vblank || !parse({"--api", part[1], "--escala", part[2], "--modo", part[3]}, one).empty()) { wrong(); continue; }
+            g.api = one.graphics.api, g.scale_quarters = one.graphics.scale_quarters, g.experience = one.graphics.experience;
+            c.graphics_changes.push_back(g);
+        } else {
             StateOrder o{0, "", a == "--cargar-estado"};
             const auto colon = v.find(':');
             if (colon == std::string::npos || !number(v.substr(0, colon), o.vblank) || !o.vblank) { wrong(); continue; }
@@ -221,6 +237,7 @@ std::vector<std::string> validate(const LaunchConfig &c) {
     if (c.resume && !save::Slots::valid(*c.resume)) e.push_back("ranura no valida: " + *c.resume);
     if (!c.pad_replay.empty() && c.start != Start::original) e.push_back("--repetir-mando solo sirve con --inicio original: el piloto ya usa el mando");
     if (c.engine == Engine::interpreter && c.simd != Simd::automatic) e.push_back("--simd solo sirve con codigo nativo");
+    if (!c.graphics_changes.empty() && (!c.graphics.hardware || c.graphics.threads < 2)) e.push_back("--cambiar-graficos necesita --gs hardware o --ventana, con al menos --hilos 2");
     if (c.graphics.window && !c.graphics.hardware) e.push_back("--ventana necesita --gs hardware");
     if (c.graphics.fullscreen && !c.graphics.window) e.push_back("--pantalla-completa necesita --ventana");
     if (c.graphics.experience == Experience::pc && !c.graphics.hardware) e.push_back("--modo pc necesita --gs hardware o --ventana");
@@ -228,6 +245,8 @@ std::vector<std::string> validate(const LaunchConfig &c) {
     if (c.graphics.movies.height && !c.graphics.window) e.push_back("--cinematicas necesita --ventana");
     if (!c.graphics.movies.background.empty() && !c.graphics.movies.height) e.push_back("--cinematicas-fondo necesita --cinematicas 720, 1080 o 2160");
     if (c.graphics.movies.fps != 25 && !c.graphics.movies.height) e.push_back("--cinematicas-fps necesita --cinematicas 720, 1080 o 2160");
+    if (c.graphics.prepare_shaders && (c.graphics.shader_cache.empty() || !c.graphics.hardware)) e.push_back("--preparar-shaders necesita --cache-shaders y --gs hardware o --ventana");
+    if (c.graphics.depth_hle && c.graphics.experience != Experience::pc) e.push_back("--depthhle solo sirve con --modo pc");
     if (c.graphics.fps_given && c.graphics.experience != Experience::pc) e.push_back("--fps solo sirve con --modo pc");
     if (!c.graphics.hardware && (c.graphics.api != GpuApi::automatic || !c.graphics.adapter.empty() || c.graphics.scale_quarters != 4)) e.push_back("--api, --adaptador y --escala necesitan --gs hardware");
     if (c.graphics.hd_text_given && c.graphics.hd_text && !c.graphics.hardware) e.push_back("--textos hd necesita --gs hardware o --ventana");

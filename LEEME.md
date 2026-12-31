@@ -1,12 +1,12 @@
 # DQ8 Native Recomp
 
-**[Presentación completa en español](https://github.com/Isaaki87/DQ8-NativeRecomp/blob/main/README.es.md)** · [English](README.md) · Versión 0.0.1, **experimental**
+**[Presentación completa en español](https://github.com/Isaaki87/DQ8-NativeRecomp/blob/main/README.es.md)** · [English](README.md) · Versión 0.0.2, **experimental**
 
 Una versión no oficial de Dragon Quest VIII para Windows, que se crea en tu equipo a partir de tu disco por recompilación estática.
 
-**[Descargar la v0.0.1](https://github.com/Isaaki87/DQ8-NativeRecomp/releases/tag/v0.0.1)** · [Comunicar un problema](https://github.com/Isaaki87/DQ8-NativeRecomp/issues/new/choose)
+**[Descargas](https://github.com/Isaaki87/DQ8-NativeRecomp/releases)** · [Comunicar un problema](https://github.com/Isaaki87/DQ8-NativeRecomp/issues/new/choose)
 
-> **Experimental.** Esta versión no superó la certificación final del propio proyecto: no se ha visto terminar una instalación completa desde el paquete final, y solo se ha medido en un equipo. Cuenta con encontrar fallos.
+> **Experimental.** Esta versión ha pasado una certificación reducida, en un solo equipo. No se ha probado en un Windows recién instalado. Cuenta con encontrar fallos.
 
 ## Adventure Launcher
 
@@ -79,4 +79,4 @@ Abre una [incidencia](https://github.com/Isaaki87/DQ8-NativeRecomp/issues/new/ch
 
 ## Licencia
 
-Código propio: [Apache-2.0](LICENSE), sin el logotipo, el mapa ni el icono citados arriba. Componentes y créditos: [NOTICE](NOTICE). DirectML y las bibliotecas de Visual C++ son software de Microsoft con sus propias condiciones. Cambios: [CHANGELOG](CHANGELOG.md).
+Código propio: [Apache-2.0](LICENSE), sin el logotipo, el mapa ni el icono citados arriba. Componentes y créditos: [NOTICE](NOTICE). DirectML, DirectX Shader Compiler y las bibliotecas de Visual C++ son software de Microsoft con sus propias condiciones. Cambios: [CHANGELOG](CHANGELOG.md).

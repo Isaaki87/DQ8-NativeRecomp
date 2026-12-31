@@ -9,6 +9,10 @@
 #include "gfx/gs_host.hpp"
 #include "gfx/window.hpp"
 #include "cadence/cadence.hpp"
+#include "core2/core2_gpu_dx12.hpp"
+#include "launch/dq8_camera.hpp"
+#include "launch/dq8_pal.hpp"
+#include "hle/depth_shadow.hpp"
 #include "ps2/generated.hpp"
 #include "ps2/gs_observer.hpp"
 #include "ps2/memory.hpp"
@@ -30,6 +34,10 @@
 #include <set>
 #include <sstream>
 #include <thread>
+
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 using namespace alchemy;
 
@@ -70,17 +78,27 @@ Place place(const std::string &s) {
 int main(int argc, char **argv) try {
     std::map<std::string, std::string> a;
     for (int i = 1; i + 1 < argc; i += 2) a[argv[i]] = argv[i + 1];
+    if (!a["--dxil"].empty()) {  // sin juego ni grafica: el codigo de D3D12 que lleva el producto (tools/kit/dxil.py)
+        static constexpr std::uint32_t known[] = {
+#include "gfx/estados_graficos.inc"
+        };
+        std::string error;
+        if (coregs::core2::WriteDxilPack(a["--dxil"], {std::begin(known), std::end(known)}, error)) return 0;
+        return std::fprintf(stderr, "error: %s\n", error.c_str()), 1;
+    }
     if (argc % 2 == 0 || a["--elf"].empty() || a["--iso"].empty() || a["--parar"].empty()) {
         std::fprintf(stderr, "alchemy_lab --elf F --iso F --parar V [--cpu interprete|sse2|sse41|avx2] [--estado F] [--tarjeta F] [--mando F]\n"
                              "  [--huellas N:F] [--tiempos F] [--sin-dibujo 1] [--fotogramas N:DIR] [--guardar V:F] [--sin-traducir F] [--tarjeta-salida F] [--idioma N]\n"
                              "  [--vu1 1] [--grabar-vu1 DIR] [--traza DESDE:CAMPOS:F.gs]\n"
                              "  [--audio F.wav] [--lecturas F] [--gs vulkan|d3d12|d3d11] [--hilos 1|2|3] [--escala CUARTOS] [--textos hd]\n"
+                             "  [--sombra-profundidad F.txt|-] con --gs: calcula aparte la profundidad que lee el juego y la compara; [--sombra-inyectar huecos] tiene que fallar\n"
                              "  [--sonda F --direcciones a,b>c,...] anota 32 bits de cada posicion por campo; [--ram V,V:PREFIJO] copia la RAM en esos campos\n"
                              "  [--cadencia 30|40|50|60|repetir|verificar|redibujar] con --gs: el Modo PC (docs/CADENCIA_60.md); [--fps N] para repetir\n"
-                             "     [--imagenes DESDE:HASTA:DIR] [--huella-imagenes 1] [--registro-imagenes F]\n"
+                             "     [--imagenes DESDE:HASTA:DIR] [--huella-imagenes 1] [--registro-imagenes F] [--aviso-lectura 1] como el producto: prevé la primera lectura\n"
                              "     [--ventana 1] a tiempo real y en pantalla, con teclado o mando, tambien sin --cadencia; [--volumen 0..100]; [--presentadas F]\n"
                              "  [--vigilar a,b,...:F] quien escribe en esas posiciones; con --cpu interprete da la instruccion exacta\n"
                              "  [--forzar a>b=VALOR,...] SOLO ENSAYOS: escribe 32 bits en cada campo, o hasta [--forzar-hasta V], y cambia el juego\n"
+                             "  [--mirar DESDE,HASTA,X,Y] la palanca derecha en ese tramo, 0 a 255 y 128 en el centro\n"
                              "  [--whack clave=valor;clave=valor] ordenes de WHACK, en cuanto hay partida\n"
                              "  [--sonido 1] a 50 campos por segundo y por la tarjeta de sonido, sin volumen: cuenta los cortes\n");
         return 2;
@@ -106,9 +124,10 @@ int main(int argc, char **argv) try {
     const auto [frames, frames_dir] = pair("--fotogramas");
     if (frames) o.frames_dir = frames_dir, o.frame_every = static_cast<std::uint32_t>(frames);
     const std::string cpu = a["--cpu"].empty() ? "avx2" : a["--cpu"];
+    const auto simd = cpu == "sse2" ? launch::Simd::sse2 : cpu == "sse41" ? launch::Simd::sse41 : launch::Simd::avx2;
     if (cpu == "interprete") ps2::register_units(nullptr, 0);
-    else ee::register_native(cpu == "sse2" ? launch::Simd::sse2 : cpu == "sse41" ? launch::Simd::sse41 : launch::Simd::avx2);
-    if (a["--vu1"] == "1") ee::register_vu1();
+    else ee::register_native(simd);
+    if (a["--vu1"] == "1") ee::register_vu1(cpu == "interprete" ? launch::Simd::automatic : simd);
     o.vu_record_dir = a["--grabar-vu1"];
     ps2::time_vu_programs() = !a["--tiempos"].empty() && a["--medir-vu1"] != "0";  // dos consultas de reloj por programa: hasta una cuarta parte de ese hilo
     std::map<std::uint64_t, int> pad;
@@ -141,6 +160,7 @@ int main(int argc, char **argv) try {
     std::vector<std::pair<std::uint64_t, std::uint64_t>> field_times;
     std::unique_ptr<gfx::GsHost> host;
     std::unique_ptr<cadence::Cadence> cadence;
+    std::unique_ptr<hle::DepthShadow> shadow;
     gfx::Window window;
     std::atomic<bool> finished_run{false};
     std::jthread pump;
@@ -158,10 +178,14 @@ int main(int argc, char **argv) try {
     }
     if (const std::string gs = a["--gs"]; !gs.empty()) {
         launch::Graphics g;
-        g.hardware = true, g.shader_cache = "cache/shaders";
+        // Uno solo a la vez usa la caché: el guardián de sombreadores tomaría lo que otro está compilando por un cierre inesperado y lo pondría en cuarentena.
+        static const HANDLE only = CreateMutexW(nullptr, FALSE, L"Local\\DQ8NativeRecompLabShaders");
+        const bool ours = only && GetLastError() != ERROR_ALREADY_EXISTS;
+        g.hardware = true, g.shader_cache = ours ? "cache/shaders" : "";
         g.api = gs == "vulkan" ? launch::GpuApi::vulkan : gs == "d3d12" ? launch::GpuApi::d3d12 : launch::GpuApi::d3d11;
         if (!a["--hilos"].empty()) g.threads = static_cast<unsigned>(std::stoul(a["--hilos"]));
         g.hd_text = a["--textos"] == "hd";
+        if (a["--escala"].find('.') != std::string::npos) throw std::runtime_error("--escala va en cuartos: 6 es x1.5");
         if (!a["--escala"].empty()) g.scale_quarters = static_cast<std::uint32_t>(std::stoul(a["--escala"]));
         if (frames) g.frames_every = frames, g.frames = frames_dir, o.frame_every = 0, o.frames_dir.clear();
         const std::string rate = a["--cadencia"];
@@ -169,12 +193,21 @@ int main(int argc, char **argv) try {
         host = std::make_unique<gfx::GsHost>(g, windowed ? &window : nullptr);
         if (!a["--presentadas"].empty()) shown.open(a["--presentadas"]), host->on_shown([&](std::uint64_t ns, std::uint64_t id) { shown << "imagen " << ns << ' ' << id << '\n'; });
         std::string error;
+        static const std::atomic<bool> never{false};
+        if (a["--preparar"] == "1") host->prepare_shaders([](std::size_t, std::size_t) {}, never);  // como el lanzador: para medir sin compilar a la vez
         if (!host->start(error)) throw std::runtime_error(error);
+        if (const auto log = a["--sombra-profundidad"]; !log.empty()) {
+            if (!rate.empty()) throw std::runtime_error("--sombra-profundidad es solo para el Modo original");
+            shadow = std::make_unique<hle::DepthShadow>(*host, log == "-" ? "" : log, a["--sombra-inyectar"] == "huecos");
+            ps2::gs::set_observer(shadow.get(), true);
+        }
         if (!rate.empty()) {
             cadence::Options c;
             const bool number = std::isdigit(static_cast<unsigned char>(rate[0]));
             if (const auto fps = number ? rate : a["--fps"]; !fps.empty()) c.fps = static_cast<unsigned>(std::stoul(fps));
             c.blend = number, c.redraw = rate == "redibujar", c.verify = c.redraw || rate == "verificar", c.hash = a["--huella-imagenes"] == "1", c.log = a["--registro-imagenes"], c.window = windowed;
+            if (a["--aviso-lectura"] == "1") c.expects_read = [sky = launch::dq8_pal::SkyRead{}]() mutable { return sky.coming({ps2::g_ram, ps2::kRamSize}); };
+            if (const auto d = a["--depthhle"]; !d.empty()) c.depth = d == "comprobar" || d == "huecos" ? cadence::Depth::check : cadence::Depth::on, c.depth_ignore_holes = d == "huecos";
             if (const auto v = split(a["--imagenes"], ':'); v.size() >= 3) c.first = std::stoull(v[0]), c.last = std::stoull(v[1]), c.images = a["--imagenes"].substr(v[0].size() + v[1].size() + 2);
             cadence = std::make_unique<cadence::Cadence>(*host, c);
             cadence->start();
@@ -203,7 +236,7 @@ int main(int argc, char **argv) try {
             util::sleep_until_ns(util::now_ns() + static_cast<std::uint64_t>(std::max<std::int64_t>(0, std::chrono::duration_cast<std::chrono::nanoseconds>(due - std::chrono::steady_clock::now()).count() - 1000000)));
             while (std::chrono::steady_clock::now() < due) std::this_thread::yield();
             const auto slot = static_cast<std::uint64_t>(static_cast<std::int64_t>(util::now_ns()) + std::chrono::duration_cast<std::chrono::nanoseconds>(due - std::chrono::steady_clock::now()).count());
-            if (cadence) cadence->pace(ps2::frame_count(), slot);
+            if (cadence) cadence->pace(ps2::frame_count(), slot, false);
             if (shown.is_open()) field_times.emplace_back(ps2::frame_count(), util::now_ns());
         }
         if (windowed) {
@@ -228,6 +261,11 @@ int main(int argc, char **argv) try {
         if (now <= forced_until)
         for (const auto &[where, value] : forced)
             if (auto *at = where.resolve()) *reinterpret_cast<std::uint32_t *>(at) = value;
+        if (const std::string cam = a["--camara"]; !cam.empty()) {  // h, v o hv: invertida, como desde el lanzador; no: sin invertir
+            launch::dq8_pal::CameraControl control({ps2::g_ram, ps2::kRamSize});
+            const launch::dq8_pal::CameraInversion i{cam.find('h') != std::string::npos, cam.find('v') != std::string::npos};
+            control.option(i), control.orient(i);
+        }
         if (!a["--whack"].empty()) {
             if (!whack) whack.emplace(std::span(ps2::g_ram, ps2::kRamSize), cpu != "interprete");
             if (whack->playing())
@@ -251,6 +289,8 @@ int main(int argc, char **argv) try {
         // Sin dibujar se avanza deprisa; la memoria del GS deja de ser la real.
         skip(now);
         if (const auto it = pad.find(now); it != pad.end()) ps2::set_pad_buttons(static_cast<std::uint16_t>(it->second));
+        if (const auto v = split(a["--mirar"], ','); v.size() == 4)  // la palanca derecha, para levantar la vista al cielo
+            for (int i = 0; i < 2; ++i) ps2::set_pad_axis(i, now >= std::stoull(v[0]) && now < std::stoull(v[1]) ? static_cast<std::uint8_t>(std::stoi(v[2 + i])) : 128);
         const bool hash = trace.first && now % trace.first == 0, save = keep.first && now == keep.first;
         if (hash || save) ps2::request_checkpoint([&, hash, save] {
             if (hash) hashes << session::section_hashes() << std::endl;
@@ -303,11 +343,21 @@ int main(int argc, char **argv) try {
     if (cadence) {
         cadence->stop();
         host->stop();
+        if (!a["--depthhle"].empty()) {
+            auto d = cadence->depth_report();
+            std::sort(d.waits.begin(), d.waits.end());
+            const auto q = [&](double p) { return d.waits.empty() ? 0.0 : static_cast<double>(d.waits[static_cast<std::size_t>(p * static_cast<double>(d.waits.size() - 1))]); };
+            const auto n = [](std::uint64_t v) { return static_cast<unsigned long long>(v); };
+            const double scenes = static_cast<double>(std::max<std::uint64_t>(1, d.core.reads));
+            std::printf("depthhle lecturas=%llu contesta=%llu rechaza=%llu ensaya=%llu dormido=%llu despierta=%llu sin_despertar=%llu iguales=%llu MALAS=%llu sin_borrado=%llu textura_dibujada=%llu otra_forma=%llu bits_de_color=%llu byte_alto=%llu espera_ms p50=%.2f p95=%.2f p99=%.2f max=%.2f ejecutar_ms=%.2f leer_ms=%.2f contestar_ms=%.2f componer_ms=%.2f maximo_mb=%.1f olvidos=%llu\n",
+                        n(d.asked), n(d.answered), n(d.refused), n(d.rehearsed), n(d.asleep), n(d.wakes), n(d.failed_wakes), n(d.equal), n(d.wrong), n(d.core.no_clear), n(d.core.drawn_texture), n(d.core.other_shape), n(d.core.frame_bits), n(d.core.high_byte), q(.5), q(.95), q(.99), q(1),
+                        d.vu_ms / scenes, d.core.parse_ms / scenes, d.core.answer_ms / scenes, d.core.compose_ms / scenes, static_cast<double>(d.core.peak_bytes) / 1048576, n(d.core.forgotten));
+        }
         const auto c = cadence->stats();
         const auto n = [](std::uint64_t v) { return static_cast<unsigned long long>(v); };
-        std::printf("cadencia escenas=%llu imagenes=%llu dibujadas=%llu sin_movimiento=%llu originales=%llu ahorradas=%llu a_destiempo=%llu distintas=%llu repetidas=%llu cortes_de_plano=%llu matrices=%llu emparejadas=%llu movidas=%llu quietas_por_salto=%llu mezclados=%llu emparejar_ms=%.3f peor_ms=%.2f mezclar_ms=%.3f\n",
+        std::printf("cadencia escenas=%llu imagenes=%llu dibujadas=%llu sin_movimiento=%llu originales=%llu ahorradas=%llu a_destiempo=%llu distintas=%llu repetidas=%llu cortes_de_plano=%llu matrices=%llu emparejadas=%llu movidas=%llu quietas_por_salto=%llu mezclados=%llu emparejar_ms=%.3f peor_ms=%.2f mezclar_ms=%.3f avisadas=%llu por_sorpresa=%llu avisos_de_mas=%llu realimentadas=%llu\n",
                     n(c.scenes), n(c.images), n(c.drawn), n(c.still), n(c.original), n(c.spared), n(c.settled), n(c.distinct), n(c.repeated), n(c.cuts), n(c.matrices), n(c.matched), n(c.moved), n(c.held), n(c.mixed),
-                    c.scenes ? c.match_ms / static_cast<double>(c.scenes) : 0, c.worst_match_ms, c.drawn ? c.blend_ms / static_cast<double>(c.drawn) : 0);
+                    c.scenes ? c.match_ms / static_cast<double>(c.scenes) : 0, c.worst_match_ms, c.drawn ? c.blend_ms / static_cast<double>(c.drawn) : 0, n(c.foreseen), n(c.unforeseen), n(c.false_alarms), n(c.feedback));
         if (auto g = c.gaps, d = c.margins; !g.empty()) {
             std::sort(g.begin(), g.end()), std::sort(d.begin(), d.end());
             const auto q = [](const std::vector<float> &v, double p) { return static_cast<double>(v[static_cast<std::size_t>(p * static_cast<double>(v.size() - 1))]); };
@@ -315,6 +365,13 @@ int main(int argc, char **argv) try {
                         q(d, .5), q(d, .95), q(g, .01), q(g, .5), q(g, .99), q(g, 1));
         }
     } else if (host) host->stop();
+    if (shadow) {
+        const auto &h = shadow->stats();
+        const auto n = [](std::uint64_t v) { return static_cast<unsigned long long>(v); };
+        std::printf("sombra lecturas=%llu contesta=%llu iguales=%llu MALAS=%llu sin_borrado=%llu textura_dibujada=%llu otra_forma=%llu bits_de_color=%llu coincidiria=%llu con_huecos=%llu lotes=%llu lotes_dibujados=%llu primitivas=%llu leer_ms=%.3f contestar_ms=%.3f peor_ms=%.3f dibujar_ms=%.3f colocar_ms=%.3f colocados_kb=%.0f texturas_compuestas=%llu componer_ms=%.3f maximo_mb=%.1f maximo_pasos=%llu olvidos=%llu\n",
+                    n(h.reads), n(h.answered), n(shadow->equal), n(shadow->wrong), n(h.no_clear), n(h.drawn_texture), n(h.other_shape), n(h.frame_bits), n(shadow->would_match), n(h.holes), n(h.batches), n(h.drawn_batches), n(h.prims),
+                    h.reads ? h.parse_ms / static_cast<double>(h.reads) : 0, h.reads ? h.answer_ms / static_cast<double>(h.reads) : 0, h.worst_answer_ms, h.reads ? h.draw_ms / static_cast<double>(h.reads) : 0, h.reads ? h.place_ms / static_cast<double>(h.reads) : 0, h.reads ? static_cast<double>(h.placed_bytes) / 1024 / static_cast<double>(h.reads) : 0, n(h.composed), h.reads ? h.compose_ms / static_cast<double>(h.reads) : 0, static_cast<double>(h.peak_bytes) / 1048576, n(h.peak_steps), n(h.forgotten));
+    }
     finished_run = true;
     for (const auto &[field, ns] : field_times) shown << "campo " << ns << ' ' << field << '\n';
     ps2::gs::set_observer(nullptr, false);

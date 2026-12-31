@@ -41,6 +41,7 @@ struct Fake final : GsDevice {
     }
     bool Ready() const override { return true; }
     bool PrepareShaders(const ShaderProgress &, std::string &e) override { return op(e); }
+    bool ReadyShaders(const ShaderProgress &, const std::atomic<bool> &, std::string &e) override { return op(e); }
     ShaderGuardState ShaderGuard() const override { return {}; }
     bool Integrated() const override { return false; }
     std::uint64_t LocalBudget() const override { return 0; }

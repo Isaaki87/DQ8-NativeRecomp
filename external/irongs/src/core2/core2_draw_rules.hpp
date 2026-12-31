@@ -247,7 +247,7 @@ inline SpecKey spec_key(const std::uint32_t *fields, std::uint32_t pushWord) {
   SpecKey key{};
   for (std::uint32_t i = 0; i < kSpecFieldCount; ++i) key[i] = f[kSpecFields[i]];
   key[kSpecFieldCount] = push;
-  key[kSpecFieldCount + 1] = (push & 0x00800000u) != 0 ? (fields[g::TexOriginX] >> 21) & 7u : 0u;
+  key[kSpecFieldCount + 1] = (push & 0x01800000u) == 0x00800000u ? (fields[g::TexOriginX] >> 21) & 7u : 0u;  // con el 24 no hay mipmaps
   return key;
 }
 
@@ -473,6 +473,7 @@ inline std::uint32_t tex_scale_word(const DrawBatch &batch, RasterScale frameSca
   return (batch.texture != kNoImage ? (textureScale.ShaderWord() | 0x01000000u) : 1u) |
          (frameScale.Above1x() ? (0x40000000u | 0x10000000u) : 0u) |
          (batch.mipInfo != 0 ? 0x00800000u : 0u) |  // IN-428: tex_origin_x holds the mip parameters
+         (batch.nativeFootprint && batch.texture != kNoImage && textureScale.Above1x() ? 0x00800000u : 0u) |  // con el bit 24
          (batch.replacedWidth != 0 ? 0x00400000u : 0u) |  // IN-470: a replacement image
          (batch.forceLinear ? 0x80000000u : 0u) |         // IN-433: forced bilinear
          ((batch.scanmsk & 3u) << 20) |                   // IN-530: SCANMSK

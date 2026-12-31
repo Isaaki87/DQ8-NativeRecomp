@@ -23,7 +23,18 @@ struct Scene {
     void parse();
     bool drawn() const { return draws >= 8; }  // tiene una escena 3D; menús y vídeos no llegan
     std::uint32_t draws = 0;
+    // Qué imágenes usan como textura los paquetes directos y sobre cuáles dibujan: base y ancho, como en TEX0.
+    struct Source {
+        std::uint32_t texture, frame;
+        bool operator==(const Source &) const = default;
+    };
+    std::vector<Source> sources;
+    // Dibuja lo que hay en pantalla sobre el búfer de trabajo: el efecto se alimenta de la imagen anterior.
+    bool feeds(const std::vector<std::uint32_t> &shown, const std::vector<std::uint32_t> &work) const;
 };
+
+// Dónde escribe un envío GIF y qué lee, en las mismas unidades.
+void frame_targets(const std::uint32_t *words, std::uint32_t count, std::vector<std::uint32_t> &out, std::vector<std::uint32_t> &read);
 
 struct Pair {
     std::uint32_t old_at, new_at, words;

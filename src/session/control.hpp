@@ -18,7 +18,7 @@
 namespace alchemy::session {
 
 struct Order {
-    enum class Kind { save, load, begin, whack, finish } kind = Kind::begin;
+    enum class Kind { save, load, begin, whack, graphics, finish } kind = Kind::begin;
     std::string slot;                       // guardar y cargar
     bool overwrite = false;
     launch::Start start = launch::Start::new_game;  // empezar: desde el arranque del juego, y el piloto recorre los menús
@@ -26,6 +26,7 @@ struct Order {
     std::string hero_name;
     std::optional<int> log;
     std::vector<std::string> whack;         // «clave=valor»
+    launch::Graphics graphics;              // rehacer la parte gráfica con estos ajustes; la partida sigue donde estaba
 };
 struct Reply {
     Order::Kind kind = Order::Kind::begin;
@@ -61,8 +62,11 @@ public:
     std::string failure() const;            // el piloto no ha podido, o por qué ha terminado
     Game game() const;
     std::atomic<int> volume{100}, language{0};
+    std::atomic<int> camera{-1};            // qué ejes de la cámara van invertidos (launch::dq8_pal::CameraChoice); la sesión lo cambia si se elige en el menú del juego
     std::atomic<std::uint16_t> rumble{0};
     std::atomic<std::uint64_t> images{0};   // imágenes distintas presentadas
+    std::atomic<std::uint32_t> shaders{0}, shaders_total{0};  // sombreadores listos antes de empezar
+    std::atomic<bool> skip_shaders{false};  // no esperar más: los que falten se hacen jugando
 
     // Sesión
     bool pause_wanted() const { return pause_.load(); }

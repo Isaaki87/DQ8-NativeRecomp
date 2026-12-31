@@ -65,6 +65,7 @@ struct DrawBatch {
     // IN-470 (chapter 11): memoryTexture is a replacement image of this size (0: none), RGBA8 words. It covers the
     // native rectangle at (logicalX, logicalY) of size logicalWidth x logicalHeight: 2^TW x 2^TH or the region.
     std::uint32_t replacedWidth = 0, replacedHeight = 0;
+    bool nativeFootprint = false;  // DQ8 Native Recomp: un destino a escala se filtra con los vecinos que mezcla el GS (Core2Renderer::Feedback)
     bool spriteUvClamp = false;  // Per-sprite UV clamp: the vertices' S/T hold per-sprite texel clamps (push bit 19)
     bool spriteExactUv = false;       // G3: S/T hold the exact U/V, which U/V round and cannot hold below 0 (push bit 16)
     bool spriteNativeTexels = false;  // G3: S/T hold the exact U/V and every native pixel takes one texel (push bit 17)
@@ -191,6 +192,7 @@ public:
 
     virtual bool Ready() const = 0;
     virtual bool PrepareShaders(const ShaderProgress &progress, std::string &error) = 0;
+    virtual bool ReadyShaders(const ShaderProgress &progress, const std::atomic<bool> &stop, std::string &error) = 0;  // coregs.h, ready_shaders
     virtual ShaderGuardState ShaderGuard() const = 0;
     virtual bool Integrated() const = 0;
     virtual std::uint64_t LocalBudget() const = 0;  // G6: device memory the system gives this process, 0 when unknown

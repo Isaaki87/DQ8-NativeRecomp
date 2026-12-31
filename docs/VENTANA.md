@@ -7,11 +7,12 @@
 | Opción | Valores |
 |---|---|
 | `--api` | `auto` (IronCaps elige), `vulkan`, `d3d12`, `d3d11` |
-| `--escala` | `1`, `1.25`, `1.5`, `1.75`, `2`. **x2 es el máximo** |
+| `--escala` | `1`, `1.25`, `1.5`, `1.75`, `2`, `3`. **x3 es el máximo**; el lanzador solo ofrece x1 y x2 |
 | `--filtro` | `lanczos` (por defecto), `bilineal`, `fsr1` |
 | `--hilos` | `3` (emulación, VU1 y render), `2` o `1`. Con cuatro hilos lógicos o más, el motor añade otro que graba las órdenes de la GPU; `COREGS_CORE2_GPU_THREAD=0` lo quita |
 | `--pantalla-completa` | Sin bordes. En marcha, F11 o Alt+Intro |
 | `--cache-shaders DIR` | Evita recompilar los shaders en cada arranque |
+| `--preparar-shaders si\|no` | Con la anterior: antes de empezar, los de la API y la escala elegidas. Por defecto, `no`; el lanzador lo pone siempre |
 
 El sonido y sus opciones: `docs/ECHOAUDIO.md`.
 

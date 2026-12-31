@@ -2,7 +2,7 @@
 // Copyright (c) 2026 DQ8 Native Recomp contributors
 #pragma once
 #ifndef ALCHEMY_VERSION  // solo se cambia al compilar para probar el actualizador
-#define ALCHEMY_VERSION "0.0.1"
+#define ALCHEMY_VERSION "0.0.2"
 #endif
 namespace alchemy::launcher {
 inline constexpr const char *kVersion = ALCHEMY_VERSION;

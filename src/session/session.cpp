@@ -6,6 +6,7 @@
 #include "ee/native_code.hpp"
 #include "clock/relojes.hpp"
 #include "cadence/cadence.hpp"
+#include "hle/vu1_aparte.hpp"
 #include "gfx/gs_host.hpp"
 #include "gfx/window.hpp"
 #include "audio/device.hpp"
@@ -13,6 +14,7 @@
 #include "util/sleep.hpp"
 #include "zing/player.hpp"
 #include "zing/playing.hpp"
+#include "launch/dq8_camera.hpp"
 #include "launch/dq8_pal.hpp"
 #include "launch/menu_pilot.hpp"
 #include "memcard/memcard.hpp"
@@ -76,7 +78,7 @@ public:
         ps2::time_vu_programs() = !config_.timings.empty();  // dos consultas de reloj por programa: solo si se pide medir
         if (native()) result_.engine = "nativo-" + ee::register_native(config_.simd);  // lo que no esté traducido va al intérprete
         else ps2::register_units(nullptr, 0);  // tabla vacía: todo va al intérprete
-        if (native_vu1()) ee::register_vu1(), result_.engine += "+vu1";
+        if (native_vu1()) ee::register_vu1(config_.simd), result_.engine += "+vu1";
         if (!config_.vu1_record.empty()) o.vu_record_dir = util::to_utf8(config_.vu1_record);
         if (!config_.misses.empty()) o.misses_path = util::to_utf8(config_.misses);
         if (!config_.trace.empty()) trace_.open(config_.trace);
@@ -87,31 +89,20 @@ public:
             o.frames_dir = util::to_utf8(config_.frames), o.frame_every = static_cast<std::uint32_t>(config_.frames_every);
         }
         if (config_.graphics.hardware) {
-            launch::Graphics g = config_.graphics;
-            g.wide = config_.aspect == launch::Aspect::wide_16_9, g.frames_every = config_.frames_every, g.frames = config_.frames;
-            if (g.experience == launch::Experience::pc) g.threads = 2;  // el tercero, el del VU1, lo pone la cadencia
-            host_ = std::make_unique<gfx::GsHost>(g, window_);
+            wide_ = config_.aspect == launch::Aspect::wide_16_9;
+            const launch::Graphics &g = config_.graphics;
             if (g.movies.height && window_) {
                 // Solo mira: qué sectores lee el juego y qué imagen compone el GS. Sin restauradas, o si algo falla, se ve la original.
                 try {
                     player_ = std::make_unique<zing::Player>(config_.disc, g.movies.folder, g.movies.height, g.movies.fps, zing::Placement{launch::dq8_pal::kMovieX, launch::dq8_pal::kMovieY});
                     o.on_disc_read = [this](std::uint32_t sector, std::uint32_t) { player_->on_read(sector); };
-                    host_->movies(player_.get());
                     if (std::string why; !g.movies.background.empty()) {
                         if (zing::accompany(config_.disc, g.movies.folder, g.movies.height, g.movies.fps, !config_.aspect ? "juego" : g.wide ? "16:9" : "4:3", g.movies.background, g.movies.on_battery, why)) note("cinematicas-de-fondo", g.movies.background);
                         else note("cinematicas-de-fondo", "no: " + why);
                     }
                 } catch (const std::exception &e) { note("cinematicas-originales", e.what()); }
             }
-            std::string error;
-            if (!host_->start(error)) throw std::runtime_error("AlchemyGS no arranca: " + error);
-            if (g.experience == launch::Experience::pc) {
-                cadence::Options c;
-                c.fps = g.fps, c.window = window_ && !config_.no_pacing;
-                cadence_ = std::make_unique<cadence::Cadence>(*host_, c);
-                cadence_->start();
-            }
-            result_.graphics = host_->api() + " / " + host_->device();
+            open_graphics();
         }
         start_audio();
         std::uint32_t entry = 0;
@@ -149,6 +140,70 @@ public:
     }
 
 private:
+    // Con los ajustes de config_.graphics: el anfitrión gráfico y, en Modo PC, la cadencia.
+    void open_graphics() {
+        launch::Graphics g = config_.graphics;
+        g.wide = wide_, g.frames_every = config_.frames_every, g.frames = config_.frames;
+        if (g.experience == launch::Experience::pc) g.threads = 2;  // el tercero, el del VU1, lo pone la cadencia
+        host_ = std::make_unique<gfx::GsHost>(g, window_);
+        if (player_) host_->movies(player_.get());
+        if (g.prepare_shaders && !g.shader_cache.empty()) host_->prepare_shaders([this](std::size_t done, std::size_t all) {
+            if (control_) control_->shaders_total = static_cast<std::uint32_t>(all), control_->shaders = static_cast<std::uint32_t>(done);
+        }, control_ ? control_->skip_shaders : never_);
+        std::string error;
+        if (!host_->start(error)) throw std::runtime_error("AlchemyGS no arranca: " + error);
+        if (g.experience == launch::Experience::pc) {
+            cadence::Options c;
+            c.fps = g.fps, c.window = window_ && !config_.no_pacing;
+            c.expects_read = [sky = launch::dq8_pal::SkyRead{}]() mutable { return sky.coming({ps2::g_ram, ps2::kRamSize}); };
+            if (g.depth_hle) {
+                // Sin programas VU1 traducidos para la segunda instancia iria por el interprete: se queda el camino de siempre, y se dice.
+                if (hle::aparte::programs()) c.depth = cadence::Depth::on;
+                else note("depthhle", "no: esta compilacion no lleva los programas VU1 que necesita");
+            }
+            cadence_ = std::make_unique<cadence::Cadence>(*host_, c);
+            cadence_->start();
+        }
+        result_.graphics = host_->api() + " / " + host_->device();
+    }
+    void close_graphics() {
+        stop_cadence();
+        if (host_) host_->stop();
+        cadence_.reset(), host_.reset();
+        for (double &seen : host_seen_) seen = 0;
+    }
+
+    // En el punto seguro: se copia la máquina entera, se rehace la parte gráfica y se devuelve la máquina a donde estaba. La copia no depende de
+    // la API, de la escala ni de la tarjeta. Si los ajustes nuevos no arrancan, se vuelve a los de antes y se dice por qué.
+    void change_graphics(const launch::Graphics &next) {
+        util::Bytes state;
+        if (!ps2::save_state(state)) throw std::runtime_error("el juego no se puede detener ahora mismo; prueba otra vez");
+        const launch::Graphics before = config_.graphics;
+        std::string why;
+        try {
+            close_graphics();
+            config_.graphics = next;
+            open_graphics();
+        } catch (const std::exception &e) {
+            why = e.what(), config_.graphics = before;
+            try { close_graphics(), open_graphics(); }
+            catch (const std::exception &again) { rescue(state), throw std::runtime_error(result_.error = std::string("los graficos no vuelven a arrancar: ") + again.what()); }
+        }
+        if (!ps2::load_state(state.data(), state.size())) rescue(state), throw std::runtime_error(result_.error = "el runtime no pudo seguir tras cambiar los graficos");
+        note("graficos", result_.graphics + (why.empty() ? "" : "; los pedidos no arrancan: " + why));
+        if (!why.empty()) throw std::runtime_error(why);
+    }
+    // Lo último que queda si no hay gráficos: la partida, en un hueco libre de los guardados rápidos. La copia es anterior al fallo.
+    void rescue(const util::Bytes &state) {
+        if (parked_) return;
+        for (int i = 1; i < 100; ++i) {
+            if (slots_.exists(std::to_string(i))) continue;
+            settle(), write_state(std::to_string(i), false, state, "0 ms"), settle();
+            break;
+        }
+        ps2::halt("sin graficos");
+    }
+
     // El sonido sale por su propio reloj: el hilo que simula solo deja las muestras y sigue.
     void start_audio() {
         if (!config_.audio.record.empty()) {
@@ -215,6 +270,15 @@ private:
         whack_->tick();
     }
 
+    // Antes de que la partida esté en marcha, lo que haya en memoria no es de nadie.
+    void turn_camera() {
+        if (!launch::dq8_pal::TitleView({ps2::g_ram, 32u << 20}).in_game() || (ledger_ && playing_for_ <= 50)) return camera_.forget();
+        launch::dq8_pal::CameraControl camera({ps2::g_ram, 32u << 20});
+        int wanted = control_->camera;
+        // Si la interfaz lo cambia a la vez, gana ella.
+        if (const int now = camera_.tick(camera, wanted); now != wanted) control_->camera.compare_exchange_strong(wanted, now);
+    }
+
     void read_whack() {
         const auto file = whack_dir() / "ordenes.txt";
         std::error_code ec;
@@ -255,9 +319,16 @@ private:
         if (!cadence_) return;
         cadence_->stop();
         const auto c = cadence_->stats();
-        char text[256];
-        std::snprintf(text, sizeof text, " modo=pc limite=%u imagenes=%llu presentadas=%llu renunciadas=%llu tarde=%llu margen_ms=%.1f", config_.graphics.fps, static_cast<unsigned long long>(c.images), static_cast<unsigned long long>(c.shown),
-                      static_cast<unsigned long long>(c.dropped_vu + c.dropped_render), static_cast<unsigned long long>(c.late), c.margin_ms);
+        char text[400];
+        std::snprintf(text, sizeof text, " modo=pc limite=%u imagenes=%llu presentadas=%llu renunciadas=%llu tarde=%llu margen_ms=%.1f intermedias=%llu avisadas=%llu por_sorpresa=%llu avisos_de_mas=%llu", config_.graphics.fps, static_cast<unsigned long long>(c.images), static_cast<unsigned long long>(c.shown),
+                      static_cast<unsigned long long>(c.dropped_vu + c.dropped_render), static_cast<unsigned long long>(c.late), c.margin_ms, static_cast<unsigned long long>(c.drawn), static_cast<unsigned long long>(c.foreseen), static_cast<unsigned long long>(c.unforeseen), static_cast<unsigned long long>(c.false_alarms));
+        result_.graphics += text;
+        if (!config_.graphics.depth_hle) return;
+        auto d = cadence_->depth_report();
+        std::sort(d.waits.begin(), d.waits.end());
+        const auto q = [&](double p) { return d.waits.empty() ? 0.0 : static_cast<double>(d.waits[static_cast<std::size_t>(p * static_cast<double>(d.waits.size() - 1))]); };
+        std::snprintf(text, sizeof text, " depthhle lecturas=%llu contesta=%llu rechaza=%llu ensaya=%llu dormido=%llu despierta=%llu contestar_ms=%.2f/%.2f/%.2f/%.2f ejecutar_ms=%.2f", static_cast<unsigned long long>(d.asked), static_cast<unsigned long long>(d.answered),
+                      static_cast<unsigned long long>(d.refused), static_cast<unsigned long long>(d.rehearsed), static_cast<unsigned long long>(d.asleep), static_cast<unsigned long long>(d.wakes), q(.5), q(.95), q(.99), q(1), d.vu_ms / static_cast<double>(std::max<std::uint64_t>(1, d.core.reads)));
         result_.graphics += text;
     }
 
@@ -371,6 +442,7 @@ private:
         if (host_) host_->set_wide(wide_ = launch::dq8_pal::TitleView({ps2::g_ram, 32u << 20}).aspect() == 1);
         if (!ending_.empty()) return wind_up(now);
         if (ledger_) run_whack(now);
+        if (control_) turn_camera();
         step(now);
         measure_audio(now);
         if (player_) if (const auto m = player_->last(); m != movie_) movie_ = m, note("cinematica", m);
@@ -386,8 +458,9 @@ private:
         if (control_) attend();
         if (config_.no_pacing || hurry_) return;
         if (player_) tell_generator();
+        const std::uint64_t lost = pace_.discarded();
         while (!pace_.take(util::now_ns())) util::sleep_until_ns(pace_.next());
-        if (cadence_) cadence_->pace(now, pace_.next() - 20'000'000);
+        if (cadence_) cadence_->pace(now, pace_.next() - 20'000'000, pace_.discarded() != lost);
         last_field_ = std::chrono::steady_clock::now();
     }
 
@@ -463,7 +536,7 @@ private:
                 settle();
                 if (control_->language) ps2::g_options.osd_language = control_->language;
                 if (!ps2::load_state(boot_.data(), boot_.size())) throw std::runtime_error(result_.error = "el runtime no pudo volver al arranque");
-                title_screen_ = -1, resumed_modified_ = false, playing_for_ = 0, waiting_since_ = 0;
+                title_screen_ = -1, resumed_modified_ = false, playing_for_ = 0, waiting_since_ = 0, camera_.forget();
                 if (whack_) whack_->touched(false), calm_whack();
                 pilot_ = launch::MenuPilot(g), hurry_ = true;
                 note("empezar", o.start == Start::new_game ? "aventura nueva" : o.start == Start::title ? "titulo" : "diario " + std::to_string(g.log + 1));
@@ -475,6 +548,10 @@ private:
                     if (const auto why = whack_->apply(whack::parse_order(text))) r.ok = false, r.error = *why;
                     else note("whack", text);
                 control_->show(look(false));
+                return false;
+            case Order::Kind::graphics:
+                change_graphics(o.graphics);
+                r.ok = true;
                 return false;
             case Order::Kind::finish:
                 left_ = true, ending_ = "salir";
@@ -557,6 +634,13 @@ private:
                 else if (config_.stop_after_menus) ps2::halt("menus resueltos");
             }
         }
+        if (next_change_ < config_.graphics_changes.size() && config_.graphics_changes[next_change_].vblank <= now) return checkpoint([this] {
+            if (util::Bytes probe; !ps2::save_state(probe)) return;  // el campo siguiente
+            const auto &wanted = config_.graphics_changes[next_change_++];
+            launch::Graphics g = config_.graphics;
+            g.api = wanted.api, g.scale_quarters = wanted.scale_quarters, g.experience = wanted.experience;
+            change_graphics(g);
+        });
         while (next_ < config_.states.size() && config_.states[next_].vblank <= now) pending_.push_back(config_.states[next_++]), waiting_since_ = now;
         if (retry_.attempt) {
             if (ps2::memcard_dirty()) return;
@@ -589,6 +673,11 @@ private:
             else note("estado-fallido", slot + ": el runtime no pudo capturar el estado"), stored_ = false;
             return;
         }
+        write_state(slot, overwrite, std::move(state), std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count()) + " ms");
+    }
+
+    void write_state(const std::string &slot, bool overwrite, util::Bytes state, const std::string &paused) {
+        const auto start = std::chrono::steady_clock::now();
         save::Info info;
         info.identity = identity_, info.card = save::print_card(ps2::memcard_image()), info.vblank = ps2::frame_count();
         info.console_clock = ps2::g_options.rtc, info.profile = config_.profile;
@@ -597,7 +686,7 @@ private:
             try { ledger_->state(state_id(info)); } catch (const std::exception &e) { note("whack", std::string("sin marcar: ") + e.what()); }
         }
         const auto since = [start] { return std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count()) + " ms"; };
-        saving_ = std::async(std::launch::async, [this, slot, overwrite, since, paused = since(), info = std::move(info), state = std::move(state)]() -> Event {
+        saving_ = std::async(std::launch::async, [this, slot, overwrite, since, paused, info = std::move(info), state = std::move(state)]() -> Event {
             try {
                 const auto file = save::pack(info, state);
                 slots_.store(slot, file, overwrite);
@@ -634,6 +723,7 @@ private:
             }
             title_screen_ = -1, resumed_modified_ = whack::Ledger(config_.profile_dir()).state_marked(state_id(info));
             if (whack_) whack_->touched(resumed_modified_);
+            camera_.forget();
             pilot_ = launch::MenuPilot(launch::Goal{});  // el estado trae su propia situación
             note("estado-cargado", slot + ", VBlank " + std::to_string(info.vblank));
             return true;
@@ -672,7 +762,7 @@ private:
         result_.ok = result_.error.empty();
     }
 
-    const launch::LaunchConfig &config_;
+    launch::LaunchConfig config_;            // propia: los gráficos pueden cambiar en marcha
     gfx::Window *window_;
     Control *control_;
     util::ProfileLock lock_;  // antes que nada que lea la tarjeta
@@ -680,7 +770,7 @@ private:
     save::Slots slots_;
     launch::MenuPilot pilot_;
     Result result_;
-    std::size_t next_ = 0;
+    std::size_t next_ = 0, next_change_ = 0;
     std::vector<launch::StateOrder> pending_;
     std::uint64_t waiting_since_ = 0;
     std::future<Event> saving_;  // el estado que se está escribiendo
@@ -711,6 +801,7 @@ private:
     std::vector<whack::Order> whack_waiting_;
     int title_screen_ = -1, title_log_ = 0;  // lo último que se vio en el título; -1: ya no se está en él
     std::uint64_t playing_for_ = 0;
+    launch::dq8_pal::CameraChoice camera_;
     bool resumed_modified_ = false;
     // Con interfaz
     util::Bytes boot_;                       // la máquina antes de la primera instrucción: de aquí sale cada partida
@@ -719,6 +810,7 @@ private:
     std::int64_t saved_at_ = 0;
     std::string pilot_error_;
     std::unique_ptr<zing::Player> player_;  // antes que el anfitrión, que la usa
+    std::atomic<bool> never_{false};
     std::unique_ptr<gfx::GsHost> host_;
     std::unique_ptr<cadence::Cadence> cadence_;  // el último: usa el anfitrión, y sus hilos se paran antes de destruir el resto
 };

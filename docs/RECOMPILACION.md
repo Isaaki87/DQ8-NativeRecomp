@@ -68,13 +68,26 @@ combinación que se ejecuta, no cada paquete, y por eso los programas se graban 
 
 ```
 alchemy jugar ... --grabar-vu1 generated/vu1_programas     # solo deja los que falten por traducir
-build/bin/vurecomp generated/vu1_programas generated/vu1
+build/bin/vurecomp generated/vu1_programas generated/vu1 generated/vu1_rapido
 python tools/nativo/generar.py && cmake --preset release && cmake --build build
 ```
 
 Desde F4 el VU1 traducido está en el producto: `--vu1 auto|interprete|nativo`. Un programa desconocido lo ejecuta el intérprete, y el resumen
 final cuenta los dos: `vu1_traducidas` y `vu1_interpretadas`. Si hay programas enlazados pero no se registra ninguno, el arranque falla en vez de
 interpretar en silencio.
+
+**Dos traducciones de cada programa.** `generated/vu1` es la de referencia y da la identidad `+vu1-…` de los guardados rápidos. `generated/vu1_rapido` da el mismo resultado y es la que se compila.
+Cualquier mejora va en la rápida, y así los guardados siguen valiendo. La rápida añade:
+
+- Qué escritura de los indicadores de recorte y MAC ve cada lectura, resuelto al traducir. Si depende del camino, se queda el historial de siempre.
+- **Dos versiones del programa.** La exacta es la de referencia. La esperanzada no acota los resultados ni acumula indicadores que ya están puestos: vale lo mismo mientras el procesador no avise (MXCSR)
+  de desbordamiento o de resultado demasiado pequeño. Lo comprueba antes de cada envío a la gráfica y al acabar. Si avisa, `run()` deshace registros y memoria y repite con la exacta, sin repetir lo ya enviado.
+- **La EFU tarda.** El resultado de `ESIN`, `ERLENG` y las demás llega a P entre 11 y 54 ciclos después, y los programas de DQ8 leen mientras tanto el anterior. La traducción lo lleva por ciclos (`EfuPipe`, 2026-12-30). El intérprete del runtime
+  todavía lo da al instante: hojas y vallas parpadean con `--vu1 interprete`, y ahí `PS2_VU_CHECK` avisa sin que haya fallo.
+- Van solo con la exacta los programas con funciones de la EFU, los muy cortos y las llamadas en que esos indicadores aún no están puestos. Un programa que falla a menudo deja de intentarlo un rato.
+
+Como el EE, el VU1 se compila en tres variantes, SSE2, SSE4.1 y AVX2, y se elige en ejecución. `src/ee/kit/vu1_rapido.hpp` sustituye al compilar operaciones
+del runtime por otras más baratas con los mismos bits; no usa cabeceras del compilador porque el kit no trae `stdlib.h`. `PS2_VU_CHECK=n` compara una de cada n llamadas con el intérprete.
 
 ## Comparar motores
 

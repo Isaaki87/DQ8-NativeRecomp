@@ -30,6 +30,9 @@ def escribe(p, texto):
 def copia(de, a):
     a.parent.mkdir(parents=True, exist_ok=True)
     a.unlink(missing_ok=True)  # si es un enlace, escribir encima cambiaría el original
+    if de.stat().st_size < 1 << 20:  # lo que se edita a mano, siempre aparte: con un enlace, cambiaría solo en un producto ya montado
+        shutil.copyfile(de, a)
+        return
     try:
         os.link(de, a)  # en el mismo disco no ocupa dos veces
     except OSError:
@@ -64,6 +67,7 @@ def kit(k, llvm, bin_, modulo):
     for f in ("module.hpp", "enlaces.inc"):
         copia(RAIZ / "src/ee" / f, k / "include/ee" / f)
     copia(RAIZ / "src/ee/kit/modulo.cpp", k / "fuente/modulo.cpp")
+    copia(RAIZ / "src/ee/kit/vu1_rapido.hpp", k / "include/ee/vu1_rapido.hpp")
     copia(RAIZ / "src/whack/ee_hooks.cpp", k / "fuente/ee_hooks.cpp")
     copia(RAIZ / "tools/nativo/vu1_receta.txt", k / "vu1_receta.txt")
     r = json.loads((RAIZ / "reports/reconocimiento_pal.json").read_text(encoding="utf-8"))
@@ -84,6 +88,23 @@ def zing(s, bin_, vc):
         copia(vc / f, s / "zing" / f)
 
 
+# La de Windows Kits/10/Redist/D3D/x64 del SDK 10.0.26100: la que Microsoft deja redistribuir. Otra versión se revisa antes de cambiar la huella.
+DXC = "b855ee494c60a5dd0638d4574bc4d728c87fac5d415b9be3122058b5adefda77"
+
+
+def dxc(s, carpeta, paquete):
+    """Direct3D 12: sus sombreadores ya compilados (dxil.pack) y el compilador, para los estados que no estén en el paquete."""
+    for f in ("dxcompiler.dll", "dxil.pack", "licencias/DXC.txt"):
+        (s / f).unlink(missing_ok=True)
+    if carpeta:
+        if hashlib.sha256((carpeta / "dxcompiler.dll").read_bytes()).hexdigest() != DXC:
+            sys.exit(f"{carpeta / 'dxcompiler.dll'} no es la versión revisada")
+        shutil.copyfile(carpeta / "dxcompiler.dll", s / "dxcompiler.dll")
+        copia(RAIZ / "tools/kit/licencias/DXC.txt", s / "licencias/DXC.txt")
+    if paquete:
+        shutil.copyfile(paquete, s / "dxil.pack")  # sin enlace: se reescribe en su sitio
+
+
 def licencias(s):
     e = RAIZ / "external"
     for de, a in ((e / "irongs/LICENSE", "IronGS.txt"), (e / "irongs/NOTICE", "IronGS-NOTICE.txt"), (e / "ps2rt/LICENSE", "ps2rt.txt"), (e / "ps2rt/runtime/src/ipu/NOTICE", "ps2rt-IPU.txt"),
@@ -98,18 +119,23 @@ def licencias(s):
         copia(RAIZ / "tools/kit/licencias" / f, s / "licencias" / f)
 
 
-# Lo único que puede ir en el paquete que se publica. Lo demás (partidas, ajustes, aventura, recursos oficiales) no sale del equipo.
-PUBLICO = {"DQ8 Native Recomp.exe", "alchemy_zing.exe", "recomplauncher.json", "README.md", "LEEME.md", "CHANGELOG.md", "LICENSE", "NOTICE", "ISO", "external", "kit", "licencias", "temas", "zing"}
+# Lo único que puede ir en el paquete que se publica. Lo demás (partidas, ajustes, aventura) no sale del equipo.
+PUBLICO = {"DQ8 Native Recomp.exe", "dxcompiler.dll", "dxil.pack", "alchemy_zing.exe", "recomplauncher.json", "README.md", "LEEME.md", "CHANGELOG.md", "LICENSE", "NOTICE", "ISO", "external", "kit", "licencias", "temas", "zing"}
+# Logotipo, mapa e icono: solo con --recursos-locales, por orden del propietario (D51 en la v0.0.1, D66 en la v0.0.2), y solo estos ficheros exactos.
+IDENTIDAD = {"logo.png": "cf69b984cc224a9bce652f06dc39d121ffebcbecb308398c08e03546f9e47904", "fondo.png": "09dbb1ea22cce26e59b18e4ded2c3ce61c62e6a497d10085b210bd05ee4bcec3",
+             "icono.png": "71cc97d53740ac5ea2204564fd965ba2a62de23d13e1a58e6b264f0647f72ae9", "icono.ico": "7fd9dd1665e40106f4aa284f9421acf32cf454be5c7242b383cdcdae6dc999e9"}
 
 
-def empaqueta(s, destino, icono_oficial):
-    sobra = sorted(p.name for p in s.iterdir() if p.name not in PUBLICO)
+def empaqueta(s, destino, icono_oficial, identidad):
+    if identidad and {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (s / "recursos").iterdir()} != IDENTIDAD:
+        sys.exit("no se empaqueta: recursos/ no es exactamente la identidad visual aprobada")
+    sobra = sorted(p.name for p in s.iterdir() if p.name not in PUBLICO | ({"recursos"} if identidad else set()))
     if sobra:
         sys.exit(f"no se empaqueta: en {s} hay cosas que no se publican: {', '.join(sobra)}")
     ficheros = sorted((p for p in s.rglob("*") if p.is_file()), key=lambda p: p.relative_to(s).as_posix())
     propios = (s / "DQ8 Native Recomp.exe").read_bytes()
-    if icono_oficial.is_file() and icono_oficial.read_bytes()[-20000:-1000] in propios:
-        sys.exit("no se empaqueta: el ejecutable lleva el icono oficial. Configura con -DALCHEMY_RECURSOS_LOCALES=OFF")
+    if icono_oficial.is_file() and (icono_oficial.read_bytes()[-20000:-1000] in propios) != identidad:
+        sys.exit("no se empaqueta: el icono del ejecutable no corresponde. Configura ALCHEMY_RECURSOS_LOCALES igual que --recursos-locales")
     for p in ficheros:
         if p.suffix.lower() in {".iso", ".elf", ".ps2", ".psu", ".alcsave", ".zing", ".mvi", ".mwv", ".log", ".map", ".pdb"}:
             sys.exit(f"no se empaqueta: {p}")
@@ -136,11 +162,11 @@ def main():
     p.add_argument("--modulo", required=True)
     p.add_argument("--salida", type=Path, required=True)
     p.add_argument("--vc", type=Path, required=True, help="carpeta Microsoft.VC143.CRT de los redistribuibles de Visual C++")
-    p.add_argument("--recursos-locales", action="store_true", help="copia recursos/ (logotipo y mapa): solo para uso propio, no para distribuir")
+    p.add_argument("--dxc", type=Path, help="carpeta Redist/D3D/x64 del SDK de Windows: incluye el compilador de Direct3D 12")
+    p.add_argument("--dxil", type=Path, help="sombreadores de Direct3D 12 ya compilados: alchemy_lab --dxil")
+    p.add_argument("--recursos-locales", action="store_true", help="copia recursos/ (logotipo, mapa e icono). Con --zip también se distribuyen: solo con orden del propietario")
     p.add_argument("--zip", type=Path, help="además, el paquete para publicar y su huella")
     a = p.parse_args()
-    if a.zip and a.recursos_locales:
-        sys.exit("--zip y --recursos-locales no van juntos: los recursos oficiales no se publican")
     s = a.salida
     # Se rehace solo lo que es del producto: las partidas, la configuración y la aventura ya compilada no se tocan.
     for d in ("kit", "temas", "licencias", "recursos", "zing", "external"):
@@ -158,11 +184,12 @@ def main():
         escribe(s / "ISO/LEEME.txt", "Put your own Dragon Quest VIII ISO here (European PAL edition, SLES-53974).\nPon aquí tu ISO de Dragon Quest VIII (edición europea PAL, SLES-53974).\n")
     zing(s, a.bin, a.vc)
     licencias(s)
+    dxc(s, a.dxc, a.dxil)
     kit(s / "kit", a.llvm, a.bin, a.modulo)
     total = sum(f.stat().st_size for d in ("kit", "zing", "temas") for f in (s / d).rglob("*") if f.is_file())
     print(f"producto en {s}: {total / 1e6:.0f} MB")
     if a.zip:
-        empaqueta(s, a.zip, RAIZ / "recursos/icono.ico")
+        empaqueta(s, a.zip, RAIZ / "recursos/icono.ico", a.recursos_locales)
 
 
 if __name__ == "__main__":

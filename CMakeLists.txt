@@ -132,6 +132,13 @@ target_link_libraries(cola_gpu_test PRIVATE coregs coregs_vulkan_loader)
 add_test(NAME cola_gpu COMMAND cola_gpu_test)
 add_test(NAME cola_gpu_avisos COMMAND cola_gpu_test --avisos 1 10)
 add_test(NAME cola_gpu_control_negativo COMMAND cola_gpu_test --inyectar)
+
+# DepthHLE con paquetes GIF sinteticos.
+add_executable(depth_hle_test tests/hle/depth_hle_test.cpp)
+target_include_directories(depth_hle_test PRIVATE external/irongs/src external/irongs/src/frontend external/irongs/include)
+target_link_libraries(depth_hle_test PRIVATE coregs_core)
+add_test(NAME depth_hle COMMAND depth_hle_test)
+add_test(NAME depth_hle_control_negativo COMMAND depth_hle_test --inyectar)
 set_tests_properties(cola_gpu_control_negativo PROPERTIES WILL_FAIL TRUE)
 
 # EchoAudio: el núcleo no toca el sistema; device.cpp es la salida de Windows.
@@ -155,7 +162,7 @@ add_test(NAME spu2 COMMAND spu2_test)
 
 # Tarjeta, Adventure Save, configuración y piloto de menús: sin dependencia del runtime.
 add_library(alchemy_launch STATIC src/memcard/memcard.cpp src/save/adventure_save.cpp src/save/lz4_block.cpp
-    src/launch/config.cpp src/launch/dq8_pal.cpp src/launch/menu_pilot.cpp src/util/lock.cpp src/util/files.cpp
+    src/launch/config.cpp src/launch/dq8_pal.cpp src/launch/dq8_camera.cpp src/launch/menu_pilot.cpp src/util/lock.cpp src/util/files.cpp
     src/whack/whack.cpp src/whack/ledger.cpp)
 target_include_directories(alchemy_launch PUBLIC src)
 target_include_directories(alchemy_launch SYSTEM PRIVATE external/irongs/src/replace/third_party)  # xxhash.h, BSD-2-Clause
@@ -174,7 +181,7 @@ string(SHA256 RUNTIME_ID "${RUNTIME_HASHES}")
 string(SUBSTRING "${RUNTIME_ID}" 0 16 RUNTIME_ID)
 # Código del EE traducido del ELF del usuario: solo si ya lo generó en su equipo (tools/nativo/generar.py). Sin él, intérprete.
 option(ALCHEMY_PRODUCTO "El programa que se entrega: sin código del juego, sin pruebas y sin bibliotecas de Visual C++ aparte" OFF)
-file(GLOB MODULE_SOURCES CONFIGURE_DEPENDS external/ps2rt/runtime/include/ps2/*.hpp external/ps2rt/recomp/*.?pp src/ee/kit/estandar/* src/ee/kit/*.cpp src/ee/enlaces.inc src/ee/module.hpp
+file(GLOB MODULE_SOURCES CONFIGURE_DEPENDS external/ps2rt/runtime/include/ps2/*.hpp external/ps2rt/recomp/*.?pp src/ee/kit/estandar/* src/ee/kit/*.cpp src/ee/kit/*.hpp src/ee/enlaces.inc src/ee/module.hpp
     src/whack/ee_hooks.cpp src/whack/hooks.hpp src/whack/pal.hpp tools/nativo/vu1_receta.txt)
 set(MODULE_HASHES "")
 foreach(source IN LISTS MODULE_SOURCES)
@@ -188,7 +195,12 @@ add_library(alchemy_ee STATIC src/ee/native_code.cpp)
 target_compile_definitions(alchemy_ee PRIVATE ALCHEMY_MODULO_ID="${MODULE_ID}")
 target_include_directories(alchemy_ee PUBLIC src)
 target_include_directories(alchemy_ee SYSTEM PRIVATE external/ps2rt/runtime/include)
-target_link_libraries(alchemy_ee PUBLIC alchemy_core alchemy_launch)
+# Segunda instancia del VIF1 y el VU1, para DepthHLE: las mismas fuentes del runtime con otro espacio de nombres. Sin tocarlas.
+add_library(alchemy_vu1_aparte STATIC src/hle/vu1_aparte.cpp external/ps2rt/runtime/src/vif.cpp external/ps2rt/runtime/src/vu_micro.cpp external/ps2rt/runtime/src/gs/gif.cpp)
+target_include_directories(alchemy_vu1_aparte PUBLIC src)
+target_include_directories(alchemy_vu1_aparte SYSTEM PRIVATE external/ps2rt/runtime/include external/ps2rt/runtime/src)
+target_compile_definitions(alchemy_vu1_aparte PRIVATE ps2=ps2_aparte)
+target_link_libraries(alchemy_ee PUBLIC alchemy_core alchemy_launch alchemy_vu1_aparte)
 option(ALCHEMY_EE_NATIVO "Compila el código nativo si existe generated/ee" ON)
 if(NOT ALCHEMY_PRODUCTO AND ALCHEMY_EE_NATIVO AND EXISTS "${ALCHEMY_GENERADO}/ee/id.txt")
     file(GLOB EE_UNITS CONFIGURE_DEPENDS "${ALCHEMY_GENERADO}/ee/*.cpp")
@@ -219,20 +231,41 @@ endif()
 
 # Programas VU1 grabados jugando (PS2_VU_RECORD o --grabar-vu1) y traducidos. Uno que no esté aquí lo lleva el intérprete.
 option(ALCHEMY_VU1_NATIVO "Compila los programas VU1 si existe generated/vu1" ON)
-if(NOT ALCHEMY_PRODUCTO AND ALCHEMY_VU1_NATIVO AND EXISTS "${ALCHEMY_GENERADO}/vu1/id.txt")
-    file(GLOB VU1_UNITS CONFIGURE_DEPENDS "${ALCHEMY_GENERADO}/vu1/vu1_*.cpp")
+if(NOT ALCHEMY_PRODUCTO AND ALCHEMY_VU1_NATIVO AND EXISTS "${ALCHEMY_GENERADO}/vu1_rapido/id.txt")
+    file(GLOB VU1_UNITS CONFIGURE_DEPENDS "${ALCHEMY_GENERADO}/vu1_rapido/vu1_*.cpp")
     file(READ "${ALCHEMY_GENERADO}/vu1/id.txt" VU1_ID)
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ALCHEMY_GENERADO}/vu1/id.txt")
-    target_sources(alchemy_ee PRIVATE ${VU1_UNITS})
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ALCHEMY_GENERADO}/vu1/id.txt" "${ALCHEMY_GENERADO}/vu1_rapido/id.txt")
+    # La identidad de los estados es la de la traducción de referencia, vu1; se compila la rápida, vu1_rapido, que da el mismo resultado.
+    # Como el EE: una variante por procesador, con el mismo resultado. src/launcher/builder.cpp hace lo mismo en el equipo del usuario.
+    foreach(isa IN ITEMS sse2 sse41 avx2)
+        add_library(dq8_vu1_${isa} OBJECT ${VU1_UNITS})
+        target_include_directories(dq8_vu1_${isa} SYSTEM PRIVATE external/ps2rt/runtime/include)
+        target_compile_options(dq8_vu1_${isa} PRIVATE "SHELL:-include \"${CMAKE_SOURCE_DIR}/src/ee/kit/vu1_rapido.hpp\"")
+        target_compile_definitions(dq8_vu1_${isa} PRIVATE gen=gen_vu1_${isa} register_generated_vu=register_generated_vu_${isa} PS2_ISA_NAMESPACE=isa_${isa})
+        target_link_libraries(alchemy_ee PUBLIC dq8_vu1_${isa} $<TARGET_OBJECTS:dq8_vu1_${isa}>)
+        # Los mismos programas para la segunda instancia del VU1 (src/hle/vu1_aparte.hpp).
+        add_library(dq8_vu1_aparte_${isa} OBJECT ${VU1_UNITS})
+        target_include_directories(dq8_vu1_aparte_${isa} SYSTEM PRIVATE external/ps2rt/runtime/include)
+        target_compile_options(dq8_vu1_aparte_${isa} PRIVATE "SHELL:-include \"${CMAKE_SOURCE_DIR}/src/ee/kit/vu1_rapido.hpp\"")
+        target_compile_definitions(dq8_vu1_aparte_${isa} PRIVATE ps2=ps2_aparte gen=gen_vu1_aparte_${isa} register_generated_vu=register_generated_vu_aparte_${isa} PS2_ISA_NAMESPACE=isa_${isa})
+        target_link_libraries(alchemy_ee PUBLIC dq8_vu1_aparte_${isa} $<TARGET_OBJECTS:dq8_vu1_aparte_${isa}>)
+    endforeach()
+    target_compile_options(dq8_vu1_sse41 PRIVATE -msse4.1)
+    target_compile_options(dq8_vu1_avx2 PRIVATE -mavx2)
+    target_compile_options(dq8_vu1_aparte_sse41 PRIVATE -msse4.1)
+    target_compile_options(dq8_vu1_aparte_avx2 PRIVATE -mavx2)
     target_compile_definitions(alchemy_ee PRIVATE ALCHEMY_VU1_ID="${VU1_ID}")
 endif()
 
 # Modo PC: más imágenes por segundo con la simulación intacta (docs/CADENCIA_60.md).
-add_library(alchemy_cadence STATIC src/cadence/intermediate.cpp src/cadence/cadence.cpp)
+add_library(alchemy_cadence STATIC src/cadence/intermediate.cpp src/cadence/cadence.cpp src/cadence/depth_lane.cpp)
 target_include_directories(alchemy_cadence PUBLIC src)
 target_include_directories(alchemy_cadence SYSTEM PRIVATE external/ps2rt/runtime/src)
 target_compile_options(alchemy_cadence PRIVATE -Wall -Wextra)
-target_link_libraries(alchemy_cadence PUBLIC alchemy_gfx ps2runtime PRIVATE coregs)
+target_link_libraries(alchemy_cadence PUBLIC alchemy_gfx ps2runtime alchemy_vu1_aparte coregs_core PRIVATE coregs)
+add_executable(realimentacion_test tests/gfx/realimentacion_test.cpp)
+target_link_libraries(realimentacion_test PRIVATE alchemy_cadence)
+add_test(NAME cadence_realimentacion COMMAND realimentacion_test)
 add_library(alchemy_session STATIC src/session/session.cpp src/session/control.cpp)
 target_compile_definitions(alchemy_session PRIVATE ALCHEMY_RUNTIME_ID="ps2rt-${RUNTIME_ID}")
 target_compile_options(alchemy_session PRIVATE -Wall -Wextra)
@@ -274,10 +307,33 @@ if(ALCHEMY_PRODUCTO)
     list(SORT VC_REDIST COMPARE NATURAL)
     list(POP_BACK VC_REDIST VC_REDIST_LAST)
     set(ALCHEMY_VC_REDIST "${VC_REDIST_LAST}" CACHE PATH "Redistribuibles de Visual C++, para ONNX Runtime")
+    # El compilador de Direct3D 12 que Microsoft deja redistribuir. Solo la version revisada (tools/kit/montar.py).
+    set(DXC_REVISADO "")
+    set(DXC_SDK "C:/Program Files (x86)/Windows Kits/10/Redist/D3D/x64")
+    if(EXISTS "${DXC_SDK}/dxcompiler.dll")
+        file(SHA256 "${DXC_SDK}/dxcompiler.dll" DXC_HUELLA)
+        if(DXC_HUELLA STREQUAL "b855ee494c60a5dd0638d4574bc4d728c87fac5d415b9be3122058b5adefda77")
+            set(DXC_REVISADO "${DXC_SDK}")
+        endif()
+    endif()
+    set(ALCHEMY_DXC "${DXC_REVISADO}" CACHE PATH "Windows Kits/10/Redist/D3D/x64, con el compilador de Direct3D 12. Vacio: no se incluye, ni sus sombreadores ya compilados")
+    set(DXIL_ARGUMENTOS "")
+    if(ALCHEMY_DXC)
+        # El codigo de Direct3D 12 de los estados conocidos. La primera vez tarda unos 20 minutos; despues, lo que haya cambiado.
+        set(DXIL_PACK "${CMAKE_BINARY_DIR}/dxil/dxil.pack")
+        add_custom_command(OUTPUT "${DXIL_PACK}"
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/dxil/cache"
+            COMMAND ${CMAKE_COMMAND} -E env "COREGS_HW_DXC=${ALCHEMY_DXC}/dxcompiler.dll" "COREGS_HW_SHADER_CACHE=${CMAKE_BINARY_DIR}/dxil/cache" $<TARGET_FILE:alchemy_lab> --dxil "${DXIL_PACK}"
+            DEPENDS alchemy_lab "${CMAKE_SOURCE_DIR}/src/gfx/estados_graficos.inc" COMMENT "Sombreadores de Direct3D 12 del producto" VERBATIM USES_TERMINAL)
+        add_custom_target(dxil_pack DEPENDS "${DXIL_PACK}")
+        set(DXIL_ARGUMENTOS --dxc "${ALCHEMY_DXC}" --dxil "${DXIL_PACK}")
+    else()
+        message(STATUS "Producto sin compilador de Direct3D 12: falta la version revisada de dxcompiler.dll (docs/COMPILAR.md)")
+    endif()
     get_filename_component(LLVM_BIN "${CMAKE_CXX_COMPILER}" DIRECTORY)
     get_filename_component(LLVM_ROOT "${LLVM_BIN}" DIRECTORY)
     add_custom_target(producto COMMAND Python3::Interpreter "${CMAKE_SOURCE_DIR}/tools/kit/montar.py" --bin "${CMAKE_BINARY_DIR}/bin" --llvm "${LLVM_ROOT}" --modulo ${MODULE_ID} --salida "${ALCHEMY_SALIDA}" --vc "${ALCHEMY_VC_REDIST}"
-        $<$<BOOL:${ALCHEMY_RECURSOS_LOCALES}>:--recursos-locales> DEPENDS alchemy eerecomp vurecomp alchemy_zing VERBATIM)
+        $<$<BOOL:${ALCHEMY_RECURSOS_LOCALES}>:--recursos-locales> ${DXIL_ARGUMENTOS} DEPENDS $<$<BOOL:${ALCHEMY_DXC}>:dxil_pack> alchemy eerecomp vurecomp alchemy_zing VERBATIM COMMAND_EXPAND_LISTS)  # sin recursos, el argumento vacío desaparece
 endif()
 
 add_executable(launcher_test tests/launcher/launcher_test.cpp)
@@ -287,8 +343,8 @@ add_test(NAME adventure_launcher_control_negativo COMMAND launcher_test "${CMAKE
 set_tests_properties(adventure_launcher_control_negativo PROPERTIES WILL_FAIL TRUE)
 
 # Laboratorio diferencial: el mismo estado con cualquier motor (docs/RECOMPILACION.md).
-add_executable(alchemy_lab tools/nativo/laboratorio.cpp)
-target_link_libraries(alchemy_lab PRIVATE alchemy_session alchemy_trace_lib)
+add_executable(alchemy_lab tools/nativo/laboratorio.cpp src/hle/depth_shadow.cpp)  # la sombra del HLE: solo aquí, nunca en el producto
+target_link_libraries(alchemy_lab PRIVATE alchemy_session alchemy_trace_lib coregs_core)
 if(WIN32)
     target_link_options(alchemy_lab PRIVATE LINKER:/MAP)
 endif()
@@ -323,6 +379,12 @@ add_executable(alchemy_mwv tools/audio/mwv.cpp)
 add_executable(alchemy_m1b tools/m1b/m1b.cpp)
 target_compile_definitions(alchemy_m1b PRIVATE ALCHEMY_UV_CUARENTENA=$<BOOL:${ALCHEMY_UV_CUARENTENA}>)
 target_link_libraries(alchemy_m1b PRIVATE coregs coregs_vulkan_loader)
+# SageTest Remote: consumo y temperatura (docs/SAGETEST_REMOTE.md). Con la biblioteca de C++ dentro: no pide nada al equipo de pruebas.
+if(WIN32 AND EXISTS "${CMAKE_SOURCE_DIR}/tools/sagetest/sonda.cpp")  # el repositorio público no la lleva
+    add_executable(alchemy_sonda tools/sagetest/sonda.cpp external/adlx/SDK/ADLXHelper/Windows/Cpp/ADLXHelper.cpp external/adlx/SDK/Platform/Windows/WinAPIs.cpp)
+    set_target_properties(alchemy_sonda PROPERTIES MSVC_RUNTIME_LIBRARY "MultiThreaded")
+    target_link_libraries(alchemy_sonda PRIVATE pdh)
+endif()
 add_test(NAME m1b_autoprueba COMMAND alchemy_m1b --api cpu --exigir-iguales)
 add_test(NAME m1b_autoprueba_control_negativo COMMAND alchemy_m1b --api cpu --exigir-iguales --inyectar)
 set_tests_properties(m1b_autoprueba_control_negativo PROPERTIES WILL_FAIL TRUE)
@@ -347,6 +409,25 @@ foreach(isa IN ITEMS sse2 sse41 avx2)
 endforeach()
 target_compile_options(ee_sse41 PRIVATE -msse4.1)
 target_compile_options(ee_avx2 PRIVATE -mavx2)
+add_executable(vu1_rapido_test tests/ee/vu1_rapido_test.cpp)
+target_include_directories(vu1_rapido_test PRIVATE src)
+target_include_directories(vu1_rapido_test SYSTEM PRIVATE external/ps2rt/runtime/include)
+add_test(NAME vu1_rapido COMMAND vu1_rapido_test)
+add_test(NAME vu1_rapido_control_negativo COMMAND vu1_rapido_test --inyectar)
+# El retardo de la EFU en el traductor de verdad: un microprograma propio pasa por vurecomp y se ejecuta.
+set(EFU "${CMAKE_BINARY_DIR}/vu1_efu")
+file(MAKE_DIRECTORY "${EFU}/programas" "${EFU}/gen")
+add_executable(vu1_efu_programa tests/ee/vu1_efu_programa.cpp)
+target_include_directories(vu1_efu_programa SYSTEM PRIVATE external/ps2rt/runtime/include)
+add_custom_command(OUTPUT "${EFU}/gen/vu1_000.cpp" "${EFU}/gen/vu1_table.cpp"
+    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${EFU}/programas" COMMAND "${CMAKE_COMMAND}" -E make_directory "${EFU}/programas"
+    COMMAND vu1_efu_programa "${EFU}/programas" COMMAND vurecomp "${EFU}/programas" "${EFU}/gen" DEPENDS vu1_efu_programa vurecomp)
+add_executable(vu1_efu_test tests/ee/vu1_efu_test.cpp "${EFU}/gen/vu1_000.cpp" "${EFU}/gen/vu1_table.cpp")
+set_source_files_properties("${EFU}/gen/vu1_000.cpp" "${EFU}/gen/vu1_table.cpp" PROPERTIES HEADER_FILE_ONLY ON)
+target_include_directories(vu1_efu_test SYSTEM PRIVATE external/ps2rt/runtime/include "${EFU}/gen")
+target_link_libraries(vu1_efu_test PRIVATE ps2runtime)
+add_test(NAME vu1_efu COMMAND vu1_efu_test)
+add_test(NAME vu1_efu_control_negativo COMMAND vu1_efu_test --inyectar)
 add_test(NAME ee_variantes COMMAND ee_variants_test "${EE}/sintetico.elf")
 add_test(NAME ee_variantes_control_negativo COMMAND ee_variants_test "${EE}/sintetico.elf" --inject)
 set_tests_properties(ee_variantes PROPERTIES SKIP_RETURN_CODE 77)

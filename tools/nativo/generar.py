@@ -46,8 +46,9 @@ def main():
     print("== vu1", flush=True)
     vu1_receta.montar((GEN / "SLES_539.74.elf").read_bytes(), GEN / "vu1_programas", RAIZ / "tools/nativo/vu1_receta.txt")
     if any((GEN / "vu1_programas").glob("*.bin")):
-        subprocess.run([str(exe.with_name("vurecomp" + exe.suffix)), str(GEN / "vu1_programas"), str(GEN / "vu1")], check=True)
-        identidad(GEN / "vu1")
+        subprocess.run([str(exe.with_name("vurecomp" + exe.suffix)), str(GEN / "vu1_programas"), str(GEN / "vu1"), str(GEN / "vu1_rapido")], check=True)
+        identidad(GEN / "vu1")  # la de referencia; se compila vu1_rapido, que da lo mismo
+        identidad(GEN / "vu1_rapido")
 
 
 def identidad(carpeta):

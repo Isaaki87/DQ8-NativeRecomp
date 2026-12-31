@@ -347,6 +347,10 @@ bool QueuedDevice::PrepareShaders(const ShaderProgress &progress, std::string &e
     Drain();
     return !Broken(error) && inner_.PrepareShaders(progress, error);
 }
+bool QueuedDevice::ReadyShaders(const ShaderProgress &progress, const std::atomic<bool> &stop, std::string &error) {
+    Drain();
+    return !Broken(error) && inner_.ReadyShaders(progress, stop, error);
+}
 ShaderGuardState QueuedDevice::ShaderGuard() const {
     Drain();
     return inner_.ShaderGuard();

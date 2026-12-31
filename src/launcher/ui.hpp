@@ -71,6 +71,7 @@ public:
     void notice(const std::string &text, double alpha);       // aviso arriba, sin parar nada
     void fps(const std::string &text);
     void panel(float x, float y, float w, float h);           // en unidades
+    void bar(const Progress &g, float x, float y, float w, double now);
     void hint(float &x, float y, Icons icons, Nav nav, const std::string &text);  // de derecha a izquierda
     float text(float x, float y, float size, Color c, std::string_view s, Align a = Align::left, bool shadow = true);
     std::vector<std::string> wrap(std::string_view s, float size, float width);
@@ -82,7 +83,6 @@ private:
     void grid(Page &p, double now, float x, float y, float w, bool top);
     void dagger(float x, float y, double now);
     void help(Page &p, float x, float y, float w);
-    void bar(const Progress &g, float x, float y, float w, double now);
     Canvas &canvas_;
     const Theme &theme_;
     float w_ = 0, h_ = 0, u_ = 1;

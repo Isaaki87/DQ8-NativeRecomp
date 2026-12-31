@@ -305,6 +305,9 @@ struct Target {
     bool highStale = false;
     bool readOnGpu = false;               // IN-408: drawn pixels were read on the GPU (CLUT, GLM) without a readback
     std::uint64_t lastDraw = 0;
+    std::uint32_t copiedFrom = ~0u;       // DQ8 Native Recomp: base y ancho del destino del que es copia entera (Feedback)
+    std::uint64_t reducedDraw = 0;        // el ultimo dibujo que metio en el una imagen reducida
+    std::uint64_t fedBackVblank = 0;      // la ultima vez que se dibujo sobre el
     std::uint64_t aliasDraw = 0;          // DQ8 Native Recomp: dibujos de otros destinos ya recogidos (SyncAliases)
     std::uint64_t imageChanges = 0;       // IN-513: changes to the image that are not draws (patches)
     // IN-510: per page row of this target, when the GLM last got that row; valid for glmHeldDraw and glmHeldChanges.
@@ -5847,6 +5850,7 @@ struct Renderer::Impl final : public BatchSink, public SyncSink, public Transfer
         t.spriteUvClamp = false;  // Per-sprite UV clamp: the translation is reused; only AlignScaledSprites sets it
         if (finalCopy_) MeasureLayer(t);  // before the alignment moves the edges
         if (seamWeld_ && scale_.Above1x() && shift_ == scale_.Value()) WeldSeams(t, (batch.state.ctx.frame & 0x1FFu) | (t.hasTexture ? static_cast<std::uint32_t>(batch.state.ctx.tex0 & 0x3FFFu) << 9 : 0u));
+        if (scale_.Above1x() && shift_ == scale_.Value() && bitCopyExact_) UnfilterBitCopy(t);
         if (scale_.Above1x() && shift_ == scale_.Value())
             AlignScaledSprites(t, textureTarget_ < 0 && ((batch.state.ctx.tex1 >> 2) & 7u) == 0u);  // LINEA: memory, no mips
         stats.vertexBiasedBatches = counters.vertexBiasedBatches;
@@ -5970,6 +5974,7 @@ struct Renderer::Impl final : public BatchSink, public SyncSink, public Transfer
         draw.spriteExactUv = t.spriteExactUv;
         draw.spriteNativeTexels = t.spriteNativeTexels;
         draw.spriteUvClamp = t.spriteUvClamp;  // per-sprite UV clamp
+        draw.nativeFootprint = scale_.Above1x() && draw.texture != kNoImage && Feedback(batch, t, *frameTarget, *textureTarget);
         draw.forceLinear = forcedBilinear_ == 1 || (forcedBilinear_ == 2 && batch.cls != PrimClass::Sprite);
         {  // IN-442: an untextured sprite batch without blend, fog or DATE may be a constant fill (Gpu::Draw decides)
             namespace gf = gpu::gpufield;
@@ -6435,6 +6440,70 @@ struct Renderer::Impl final : public BatchSink, public SyncSink, public Transfer
         }
     }
 
+    // DQ8 Native Recomp (2026-12-29): una copia de 16 a 16 bits, 1:1 y con cada muestra nativa en el centro de su texel, mueve bits:
+    // en el GS el filtro bilineal no pesa ningun vecino. A escala, los subpixeles caen entre dos texeles y los mezclan. DQ8 pasa
+    // asi la mascara de sombra del verde al alfa: donde cruza 128, el bit 15 de un vecino a cero borraba el alfa y dejaba una
+    // linea de luz dentro de la sombra. Sin filtro cada subpixel copia el suyo. COREGS_CORE2_BIT_COPY=0 lo quita (A/B).
+    const bool bitCopyExact_ = ::irongs::config::Flag(::irongs::config::Switch::COREGS_CORE2_BIT_COPY);
+    // DQ8 Native Recomp (2026-12-30): desenfoque por realimentacion. El juego copia la imagen terminada a otro bufer y en la siguiente la
+    // dibuja encima; cada vuelta la mezcla con su vecino, a un pixel del GS. A escala s el vecino estaba s veces mas cerca y el efecto
+    // perdia esa fuerza en cada vuelta. Las dos pasadas de esos bufers filtran con la distancia original; la copia que solo se ensena no.
+    // COREGS_CORE2_NATIVE_FOOTPRINT=0 lo quita y =2 lo pone en toda lectura filtrada de un destino (A/B).
+    bool Feedback(const Batch &batch, const writeback::BatchTranslation &t, Target &frame, Target &texture) {
+        namespace gf = gpu::gpufield;
+        static const int mode = [] {
+            const char *e = ::irongs::config::Raw(::irongs::config::Switch::COREGS_CORE2_NATIVE_FOOTPRINT);
+            return e ? std::atoi(e) : 1;
+        }();
+        const auto &f = t.state.fields;
+        if (mode == 0 || f[gf::TexLinear] == 0u) return false;
+        // Los buferes pequenos son de efectos: la mascara de una sombra, que se suaviza en 32 pasadas, y el resplandor, en 61. Con los
+        // vecinos mas cerca salian con menos fuerza y a rayas. Lo mismo la imagen reducida que luego se amplia (el desenfoque del fondo).
+        constexpr std::uint32_t kSmall = 256;
+        if (&frame == &texture || frame.width <= kSmall || texture.width <= kSmall || mode == 2) return true;
+        if (batch.cls == PrimClass::Sprite && f[gf::TexFst] != 0u && t.vertices.size() >= 2u) {
+            const std::int32_t dx = static_cast<std::int16_t>(t.vertices[1].x) - static_cast<std::int16_t>(t.vertices[0].x);
+            const std::int32_t du = static_cast<std::int32_t>(t.vertices[1].u) - t.vertices[0].u;
+            if (std::abs(du) * 2 >= std::abs(dx) * 3) {
+                frame.reducedDraw = drawCounter_ + 1;
+                return true;
+            }
+        }
+        if (texture.reducedDraw != 0 && texture.reducedDraw >= texture.lastDraw) return true;
+        const auto name = [](const Target &x) { return x.view.basePointer | x.view.bufferWidth << 16; };
+        const auto covers = [&] { return t.rect.x1 - t.rect.x0 >= 255 && t.rect.y1 - t.rect.y0 >= 223; };
+        if (texture.copiedFrom == name(frame) && covers()) {
+            texture.fedBackVblank = vblanks_ + 1;
+            return true;
+        }
+        if (batch.cls == PrimClass::Sprite && f[gf::TexFst] != 0u && f[gf::BlendOn] == 0u && covers()) {
+            frame.copiedFrom = name(texture);
+            if (frame.fedBackVblank != 0 && vblanks_ + 1 - frame.fedBackVblank <= 4) return true;
+        }
+        return false;
+    }
+
+    void UnfilterBitCopy(writeback::BatchTranslation &t) const {
+        namespace gf = gpu::gpufield;
+        auto &f = t.state.fields;
+        if (textureTarget_ < 0 || !t.hasTexture || t.draws.empty() || f[gf::TexLinear] == 0u || f[gf::TexFst] == 0u || f[gf::BlendOn] != 0u) return;
+        if (targets_[static_cast<std::size_t>(textureTarget_)].cls != FormatClass::Colour16 || ClassOf(t.frameView.psm) != FormatClass::Colour16) return;
+        for (const gpu::GpuDraw &d : t.draws) {
+            if (d.topology != gpu::GpuTopology::Triangles || d.count != 6u || d.first + 6u > t.vertices.size()) return;
+            const gpu::GpuVertex *v = &t.vertices[d.first];
+            // v0, v1, v2, v5: las cuatro esquinas (v3 = v1, v4 = v2)
+            if (v[3].x != v[1].x || v[3].y != v[1].y || v[4].x != v[2].x || v[4].y != v[2].y || v[0].x != v[2].x || v[1].x != v[5].x ||
+                v[0].y != v[1].y || v[2].y != v[5].y) return;
+            const std::int32_t x0 = static_cast<std::int16_t>(v[0].x) + t.vertexBiasX, x1 = static_cast<std::int16_t>(v[1].x) + t.vertexBiasX;
+            const std::int32_t y0 = static_cast<std::int16_t>(v[0].y) + t.vertexBiasY, y1 = static_cast<std::int16_t>(v[2].y) + t.vertexBiasY;
+            const std::int32_t u0 = v[0].u, u1 = v[1].u, v0 = v[0].v, v1 = v[2].v;
+            // El GS pesa en 1/16 de texel: un recorrido 1/16 mas largo en todo el sprite (DQ8: 6145 sobre 6144) no llega a pesar.
+            const std::int32_t du = (u1 - u0) - (x1 - x0), dv = (v1 - v0) - (y1 - y0);
+            if (x1 <= x0 || y1 <= y0 || du < 0 || du > 1 || dv < 0 || dv > 1 || ((u0 - x0) & 15) != 8 || ((v0 - y0) & 15) != 8) return;
+        }
+        f[gf::TexLinear] = 0u;
+    }
+
     void AlignScaledSprites(writeback::BatchTranslation &t, bool uvClampEligible) {
         static const bool on = [] {
             const char *e = ::irongs::config::Raw(::irongs::config::Switch::COREGS_CORE2_SPRITE_ALIGN);
@@ -6510,11 +6579,20 @@ struct Renderer::Impl final : public BatchSink, public SyncSink, public Transfer
             return v[3].x == v[1].x && v[3].y == v[1].y && v[4].x == v[2].x && v[4].y == v[2].y && v[0].x == v[2].x &&
                    v[1].x == v[5].x && v[0].y == v[1].y && v[2].y == v[5].y && v[0].x != v[1].x && v[0].y != v[2].y;
         };
+        // DQ8 Native Recomp (2026-12-30): un sprite de ancho o alto cero no dibuja nada, asi que no decide por los demas. El marco de
+        // los cuadros de DQ8 trae 6 entre sus 156 piezas y dejaba a todo el lote sin estas reglas: rayas en los bordes por encima de x1.
+        const auto isEmptySprite = [&](const gpu::GpuDraw &d) {
+            if (d.topology != gpu::GpuTopology::Triangles || d.count != 6u || d.first + 6u > t.vertices.size()) return false;
+            const gpu::GpuVertex *v = &t.vertices[d.first];
+            return v[3].x == v[1].x && v[3].y == v[1].y && v[4].x == v[2].x && v[4].y == v[2].y && v[0].x == v[2].x &&
+                   v[1].x == v[5].x && v[0].y == v[1].y && v[2].y == v[5].y && (v[0].x == v[1].x || v[0].y == v[2].y);
+        };
         static const bool nativeTexelsOn = ::irongs::config::Flag(::irongs::config::Switch::COREGS_CORE2_NATIVE_TEXELS);
         bool nativeTexels = nativeTexelsOn && !scale_.IsWhole() && uvClampEligible && t.hasTexture && !t.draws.empty() &&
                             t.state.fields[gf::TexFst] != 0u && t.state.fields[gf::TexLinear] == 0u;
         for (const gpu::GpuDraw &d : t.draws) {
             if (!nativeTexels) break;
+            if (isEmptySprite(d)) continue;
             nativeTexels = isSprite(d);
             if (!nativeTexels) break;
             const gpu::GpuVertex *v = &t.vertices[d.first];
@@ -6528,9 +6606,38 @@ struct Renderer::Impl final : public BatchSink, public SyncSink, public Transfer
         // that U/V have to round, and from 0 to -1/2, which they cannot hold (the copy of a whole frame then stretches its
         // first sprites by half a row). S/T carry the exact values; below 0 the shader repeats texel 0, as the native row does.
         bool exactUv = !scale_.IsWhole() && textureTarget_ >= 0 && t.hasTexture && !t.draws.empty() && t.state.fields[gf::TexFst] != 0u;
-        for (const gpu::GpuDraw &d : t.draws) exactUv = exactUv && isSprite(d);
+        for (const gpu::GpuDraw &d : t.draws) exactUv = exactUv && (isSprite(d) || isEmptySprite(d));
+        // DQ8 Native Recomp (2026-12-30): a escala entera el 1/16 basta, pero no lo que queda por debajo de 0: la copia de la imagen entera
+        // empezaba en 0 y no en -1/2, y se estiraba medio pixel. En un efecto que se realimenta eso se acumulaba.
+        static const bool exactWhole = ::irongs::config::Flag(::irongs::config::Switch::COREGS_CORE2_EXACT_WHOLE);
+        if (exactWhole && scale_.IsWhole() && textureTarget_ >= 0 && t.hasTexture && t.state.fields[gf::TexFst] != 0u) {
+            bool below = false, all = true;
+            for (const gpu::GpuDraw &d : t.draws) {
+                if (isEmptySprite(d)) continue;
+                all = all && isSprite(d);
+                for (std::uint32_t i = d.first; all && i < d.first + 6u; ++i) below = below || t.vertices[i].u < 16u || t.vertices[i].v < 16u;
+            }
+            exactUv = all && below;
+        }
+        // DQ8 Native Recomp (2026-12-30): lo mismo a escala entera, y a escala fraccionaria cuando otra pieza del lote no cumple. Un sprite
+        // sin filtro de un texel por pixel leia en la primera mitad de cada pixel nativo el texel anterior: el dibujo quedaba medio
+        // pixel nativo desplazado. El borde alineado empieza en el texel que lee el GS en su primera muestra, y cada pixel nativo
+        // repite el suyo.
+        const bool unitTexels = nativeTexelsOn && !nativeTexels && uvClampEligible && t.hasTexture && t.state.fields[gf::TexFst] != 0u &&
+                                t.state.fields[gf::TexLinear] == 0u;
+        // pa, pb: los bordes; ca, cb: sus coordenadas. Da las de los bordes ya alineados, na y nb.
+        const auto unitEdges = [&](std::int32_t pa, std::int32_t pb, std::int32_t na, std::int32_t nb, std::int32_t ca, std::int32_t cb, double &a, double &b) {
+            const std::int32_t dp = pb - pa, dc = cb - ca;
+            if (!unitTexels || dp <= 0 || nb <= na || (dc != dp && dc != -dp)) return;
+            const std::int32_t step = dc > 0 ? 1 : -1, first = ca + (na + 8 - pa) * step;
+            const std::int32_t texel = first >= 0 ? first / 16 : -((15 - first) / 16);
+            const double start = (step > 0 ? texel : texel + 1) * 16.0, end = start + (nb - na) * step;
+            if (start < 0.0 || end < 0.0) return;  // U/V no guardan negativos
+            a = start, b = end;
+        };
         std::uint64_t aligned = 0;
         for (const gpu::GpuDraw &d : t.draws) {
+            if (isEmptySprite(d)) continue;
             if (d.topology != gpu::GpuTopology::Triangles || d.count != 6u || d.first + 6u > t.vertices.size()) {
                 uvClamp = false;
                 // Per-sprite UV clamp: a draw that is not one 6-vertex quad (e.g. the VS screen's FST triangle strips, one draw
@@ -6568,7 +6675,10 @@ struct Renderer::Impl final : public BatchSink, public SyncSink, public Transfer
                            v[0].v, v[2].v, vLo, vHi);
             }
             if (nativeTexels || exactUv) {
-                for (int i = 0; i < 6; ++i) { v[i].s = static_cast<float>(v[i].u); v[i].t = static_cast<float>(v[i].v); }
+                // DQ8 Native Recomp (2026-12-30): el shader muestrea 1/320 de pixel mas alla del punto del GS. En un sprite reflejado la
+                // coordenada baja, y un texel justo se quedaba en el anterior: 1/8 de unidad (1/128 de texel) lo devuelve.
+                const float ds = nativeTexels && v[1].u < v[0].u ? 0.125f : 0.0f, dt = nativeTexels && v[2].v < v[0].v ? 0.125f : 0.0f;
+                for (int i = 0; i < 6; ++i) { v[i].s = static_cast<float>(v[i].u) + ds; v[i].t = static_cast<float>(v[i].v) + dt; }
             }
             // X with U/S: corners 0, 2, 4 carry the first X, 1, 3, 5 the second.
             {
@@ -6578,7 +6688,8 @@ struct Renderer::Impl final : public BatchSink, public SyncSink, public Transfer
                 if (na != xa || nb != xb) {
                     const double span = static_cast<double>(xb - xa);
                     const double du = (static_cast<double>(v[1].u) - v[0].u) / span, ds = (static_cast<double>(v[1].s) - v[0].s) / span;
-                    const double ua = v[0].u + (na - xa) * du, ub = v[1].u + (nb - xb) * du;
+                    double ua = v[0].u + (na - xa) * du, ub = v[1].u + (nb - xb) * du;
+                    unitEdges(xa, xb, na, nb, v[0].u, v[1].u, ua, ub);
                     const float sa = static_cast<float>(v[0].s + (na - xa) * ds), sb = static_cast<float>(v[1].s + (nb - xb) * ds);
                     const auto u16 = [](double u) { return static_cast<std::uint16_t>(std::clamp(std::lround(u), 0l, 65535l)); };
                     for (int i : {0, 2, 4}) { v[i].x = static_cast<std::uint16_t>(na - t.vertexBiasX); v[i].u = u16(ua); v[i].s = sa; }
@@ -6594,7 +6705,8 @@ struct Renderer::Impl final : public BatchSink, public SyncSink, public Transfer
                 if (na != ya || nb != yb) {
                     const double span = static_cast<double>(yb - ya);
                     const double dv = (static_cast<double>(v[2].v) - v[0].v) / span, dt = (static_cast<double>(v[2].t) - v[0].t) / span;
-                    const double va = v[0].v + (na - ya) * dv, vb = v[2].v + (nb - yb) * dv;
+                    double va = v[0].v + (na - ya) * dv, vb = v[2].v + (nb - yb) * dv;
+                    unitEdges(ya, yb, na, nb, v[0].v, v[2].v, va, vb);
                     const float ta = static_cast<float>(v[0].t + (na - ya) * dt), tb = static_cast<float>(v[2].t + (nb - yb) * dt);
                     const auto u16 = [](double u) { return static_cast<std::uint16_t>(std::clamp(std::lround(u), 0l, 65535l)); };
                     for (int i : {0, 1, 3}) { v[i].y = static_cast<std::uint16_t>(na - t.vertexBiasY); v[i].v = u16(va); v[i].t = ta; }
@@ -7715,6 +7827,10 @@ bool Renderer::PrepareShaders(const std::function<void(std::size_t, std::size_t)
     return impl_->gpu_->PrepareShaders(progress, error);
 }
 
+bool Renderer::ReadyShaders(const std::function<void(std::size_t, std::size_t)> &progress, const std::atomic<bool> &stop, std::string &error) {
+    return impl_->gpu_->ReadyShaders(progress, stop, error);
+}
+
 bool Renderer::Init(const gpu::VulkanHandles &handles, std::string &error) {
     impl_->ProfileSwitches();
     impl_->gpu_ = &impl_->vk_;
@@ -7905,6 +8021,14 @@ void Renderer::SaveState(std::vector<std::uint8_t> &out) {
     std::memcpy(out.data(), &registers, sizeof registers);
     std::memcpy(out.data() + sizeof registers, s.frontEnd_.Clut().Halfwords(), 1024u);
     std::memcpy(out.data() + sizeof registers + 1024u, memory, memory::kBlocksTotal * memory::kBlockBytes);
+}
+
+void Renderer::SaveRegisters(std::vector<std::uint8_t> &out) const {
+    const auto &front = impl_->frontEnd_;
+    out.clear();
+    if (front.UploadHalfWay() || front.GifBusy(1) || front.GifBusy(2) || front.GifBusy(3)) return;
+    out.resize(sizeof(RegisterFile));
+    std::memcpy(out.data(), &front.Registers(), out.size());
 }
 
 bool Renderer::LoadState(const std::uint8_t *data, std::size_t size) {

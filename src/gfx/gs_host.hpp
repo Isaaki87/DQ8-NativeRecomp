@@ -16,6 +16,7 @@
 #include <memory>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace coregs { class Renderer; }
@@ -55,10 +56,23 @@ public:
     Counters counters() const;
     std::string text_report() const;      // qué ha hecho Kazing Text; con el hilo de render parado o desde él
     coregs::Renderer *renderer() { return renderer_.get(); }  // solo en el hilo de render
+    // Antes de start(), que no vuelve hasta que están: los sombreadores de esta API y escala. Con `skip`, el resto se compila jugando, como
+    // sin esto. `progress` se llama desde el hilo de render con los que hay y los que son.
+    void prepare_shaders(std::function<void(std::size_t, std::size_t)> progress, const std::atomic<bool> &skip) { progress_ = std::move(progress), skip_ = &skip; }
     void movies(zing::Player *player) { player_ = player; }  // antes de start(); vive más que el anfitrión
     // Modo PC: la cadencia decide qué imagen se enseña y cuándo (src/cadence). Los dos primeros, solo en el hilo de render.
     bool compose(double field = -1);                       // la imagen que hay ahora en el GS queda lista para enseñarse; no, si no hay dónde
     void show_image(std::uint64_t id);
+    // Del hilo de render: `show` se ejecuta en `due_ns`, y hasta entonces se sigue dibujando lo que llegue. Una como mucho.
+    void later(std::uint64_t due_ns, std::function<void()> show) { later_ns_ = due_ns, later_ = std::move(show); }
+    std::uint64_t later_due() const { return later_ ? later_ns_ : 0; }
+    void show_later() { if (later_) std::exchange(later_, nullptr)(); }
+    // Entre imágenes, repetir la última a 60 Hz como en Modo original. Con la gráfica parada a ratos, el controlador baja su frecuencia
+    // al mínimo y tarda más en contestar al juego cuando este lee de ella.
+    void repeat(bool on) { repeat_.store(on, std::memory_order_relaxed); }
+    std::atomic<bool> repeat_{false};
+    std::function<void(std::size_t, std::size_t)> progress_;
+    const std::atomic<bool> *skip_ = nullptr;
     void finish();                        // para el hilo de render y espera; stop() sigue haciendo falta
     // Diagnóstico: aviso de cada presentación, con su instante y qué se enseñó (el campo, o el número de imagen en Modo PC).
     void on_shown(std::function<void(std::uint64_t ns, std::uint64_t id)> f) { shown_ = std::move(f); }  // antes de start()
@@ -112,7 +126,8 @@ private:
     bool movie_ = false;           // se está enseñando una cinemática restaurada
     double field_ns_ = 0;          // Modo original: instante del campo 0, suavizado
     bool gap_ = true;              // con la cadencia de 60, la última presentación no tenía restaurada
-    std::uint64_t ready_id_ = 0;
+    std::uint64_t ready_id_ = 0, later_ns_ = 0;
+    std::function<void()> later_;
     std::function<void(std::uint64_t, std::uint64_t)> shown_;
 };
 

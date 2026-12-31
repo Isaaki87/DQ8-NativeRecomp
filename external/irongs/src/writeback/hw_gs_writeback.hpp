@@ -338,6 +338,7 @@ public:
     // LOCAL->HOST read and the display state (registers, previous DBY, background, kept image).
     void ResetGs();
     void SaveState(std::vector<std::uint8_t> &out);  // core 2 only: empty otherwise
+    void SaveRegisters(std::vector<std::uint8_t> &out) const;
     bool LoadState(const std::uint8_t *data, std::size_t size);
     void ClearVram();              // zeroes the SLM (drops nothing: write-back mode has no caches)
     // LOCAL->HOST data of the pending read (10.2): the batch is flushed first so the read observes every
@@ -460,6 +461,7 @@ public:
     void SetMemory(const std::uint8_t *bytes);  // DQ8 Native Recomp: diagnostico de M1b, solo core 2
     // IN-507: false without CORE2 or without a shader cache.
     bool PrepareCore2Shaders(const std::function<void(std::size_t, std::size_t)> &progress, std::string &error);
+    bool ReadyCore2Shaders(const std::function<void(std::size_t, std::size_t)> &progress, const std::atomic<bool> &stop, std::string &error);
     // CORE2's own session counters (nullptr with the old core).
     const core2::Core2Counters *Core2Stats() const;
     void FillProfile(ironprofile::Sample &sample) const;  // G6: core 2 only

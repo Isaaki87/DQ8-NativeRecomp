@@ -13,6 +13,7 @@
 #include "coregs/options.h"
 #include "coregs/profile.h"
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -189,6 +190,11 @@ public:
   // Compiles the shaders the driver cache lacks (`progress` gets done and total, only when there is work).
   bool prepare_shaders(const std::function<void(std::size_t, std::size_t)> &progress, std::string &error);
 
+  // DQ8 Native Recomp: before a session, on the thread that renders. The shaders this API and scale need for every draw state seen so
+  // far are left ready to draw: what the cache holds is read, only the rest is compiled. `stop`: those left are compiled while
+  // the game draws, as without this call. Needs COREGS_HW_SHADER_PREPARE=session, or they are already on their way.
+  bool ready_shaders(const std::function<void(std::size_t, std::size_t)> &progress, const std::atomic<bool> &stop, std::string &error);
+
   // The game profile: rules that recognise a particular game's content (off by default, see
   // docs/PROFILES.md). Call before init() for the shader precompilation list, or any time for the
   // per-draw rules; the generic profile renders by the hardware rules alone.
@@ -212,6 +218,9 @@ public:
   // build that wrote them; load_state answers false for any other size.
   std::vector<std::uint8_t> save_state();
   bool load_state(const std::uint8_t *data, std::size_t size);
+  // DQ8 Native Recomp (2026-12-29): only the GS registers, as coregs::RegisterFile, without touching the GPU. Empty with a packet or an
+  // upload half way. It is what hle::DepthHle starts from.
+  std::vector<std::uint8_t> save_registers() const;
   // DQ8 Native Recomp (2026-12-26): why the GPU stopped working, empty while it works. From then on nothing is drawn and local memory
   // is stale, so a host must not save it. inject_failure() is for tests.
   std::string failure() const;

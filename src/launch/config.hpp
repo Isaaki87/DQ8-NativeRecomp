@@ -38,13 +38,15 @@ struct Graphics {
     bool wide = false;        // relación de aspecto con la que se muestra: 16:9 o 4:3
     GpuApi api = GpuApi::automatic;
     std::string adapter;      // parte del nombre de la tarjeta; vacío: la elige IronCaps
-    std::uint32_t scale_quarters = 4;  // resolución interna en cuartos: 4 es x1 y 8 es x2, el máximo
+    std::uint32_t scale_quarters = 4;  // resolución interna en cuartos: 4 es x1, 8 es x2 y 12 es x3, el máximo (D57)
     Filter filter = Filter::lanczos;
     Experience experience = Experience::original;
     unsigned fps = 60;        // Modo PC: imágenes por segundo como mucho; 30, 40, 50 o 60
     bool fps_given = false;
+    bool depth_hle = false;   // Modo PC, experimental: contesta en la CPU las lecturas de profundidad del juego (docs/DEPTHHLE.md)
     unsigned threads = 3;     // 1: todo en uno; 2: emulación y render; 3: además VU1
     std::filesystem::path shader_cache;
+    bool prepare_shaders = false;  // con la caché: antes de empezar, los de la API y la escala elegidas
     bool vsync = true;        // sin él, cada imagen sale en cuanto está, aunque se vea cortada
     bool hd_text = true;      // Kazing Text: las letras, con una fuente libre y a la resolución de salida (docs/KAZING_TEXT.md); solo con GPU
     bool hd_text_given = false;
@@ -68,6 +70,13 @@ struct StateOrder {
     bool load = false;
 };
 
+struct GraphicsChange {  // diagnóstico: lo que hace el lanzador en la pausa, en un campo exacto
+    std::uint64_t vblank = 0;
+    GpuApi api = GpuApi::automatic;
+    std::uint32_t scale_quarters = 4;
+    Experience experience = Experience::original;
+};
+
 struct LaunchConfig {
     std::filesystem::path elf, disc;
     std::filesystem::path profiles = "partidas";
@@ -81,6 +90,7 @@ struct LaunchConfig {
     bool suspend_on_exit = false;
     bool overwrite_states = false;
     std::vector<StateOrder> states;
+    std::vector<GraphicsChange> graphics_changes;
     std::int64_t console_clock = -1;  // -1: el reloj del equipo
     std::uint64_t stop_at = 0;        // VBlank en el que parar; 0: no parar
     std::filesystem::path pad_record, pad_replay;  // «VBLANK MÁSCARA» por línea, un renglón por cambio

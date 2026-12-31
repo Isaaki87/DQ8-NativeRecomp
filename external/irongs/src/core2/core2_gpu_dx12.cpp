@@ -32,6 +32,7 @@
 #include <string_view>
 
 #include "../config/irongs_config.hpp"
+#include "core2_dxil_pack.hpp"
 
 #pragma clang diagnostic ignored "-Wmissing-field-initializers"
 
@@ -299,6 +300,7 @@ struct GpuDx12::Impl {
 
   // ---- Variants ---------------------------------------------------------------------------------------------------------
   using Variants = VariantStore<Pipeline>;
+  DxilPack pack;  // before `variants`, whose threads read it
   Variants variants{{"dx12", "dx12", "dxil", "IGDXIL01", "IG12VAR1"}};
 
   // ---- Objects ----------------------------------------------------------------------------------------------------------
@@ -1307,35 +1309,48 @@ struct GpuDx12::Impl {
   // ---- Variants -----------------------------------------------------------------------------------------------------------
   // The DXIL of `hlsl` with these constants. Any thread.
   bool variant_dxil(Blob hlsl, const std::vector<std::string> &defines, std::vector<std::uint8_t> &dxil, std::string &error) {
+    return variant_dxil(variants, hlsl, defines, dxil, error);
+  }
+  static std::uint64_t dxil_key(Blob hlsl, const std::vector<std::string> &defines) {
     std::uint64_t key = Variants::hash_bytes(Variants::kHashStart, hlsl.data, hlsl.size);
     key = Variants::hash_bytes(key, IRONGS_DXC_FLAGS, sizeof IRONGS_DXC_FLAGS);
     for (const std::string &define : defines) key = Variants::hash_bytes(key, define.c_str(), define.size() + 1);
-    return variants.code(key, dxil, [&](std::vector<std::uint8_t> &out) {
+    return key;
+  }
+  static bool variant_dxil(Variants &store, Blob hlsl, const std::vector<std::string> &defines, std::vector<std::uint8_t> &dxil, std::string &error) {
+    return store.code(dxil_key(hlsl, defines), dxil, [&](std::vector<std::uint8_t> &out) {
       return coregs::dx12::ShaderCompiler::Instance().Compile(hlsl.data, hlsl.size, "ps_6_0", defines, out, error);
     });
   }
   static std::string constant(std::uint32_t id, std::uint32_t value) {
     return "SPIRV_CROSS_CONSTANT_ID_" + std::to_string(id) + "=" + std::to_string(value) + "u";
   }
-  void add_scale_constants(std::vector<std::string> &defines, bool sheen) const {  // as IronVKGS's make_graphics
-    defines.push_back(constant(103, sheen ? 3u : earlyOut ? 2u : earlyZ ? 1u : 0u));
-    defines.push_back(constant(104, scale.IsWhole() ? 0u : scale.Q()));
-    defines.push_back(constant(105, scale.Q() == 4u ? 1u : 0u));  // M1b
+  // What the pixel shader of a state is compiled from. The session says no more than this, so the build can ask for the same code.
+  struct ShaderRules { std::uint32_t quarters = 4, early = 2; bool ordered = false; };
+  ShaderRules rules() const { return {scale.Q(), earlyOut ? 2u : earlyZ ? 1u : 0u, ordered}; }
+  static void add_scale_constants(std::vector<std::string> &defines, const ShaderRules &r, bool sheen) {  // as IronVKGS's make_graphics
+    defines.push_back(constant(103, sheen ? 3u : r.early));
+    defines.push_back(constant(104, r.quarters % 4u == 0 ? 0u : r.quarters));
+    defines.push_back(constant(105, r.quarters == 4u ? 1u : 0u));  // M1b
   }
-
-  Pipeline make_specialised(const SpecKey &key, std::string &error) {
-    std::vector<std::string> defines;
+  static Blob variant_source(const SpecKey &key, const ShaderRules &r, std::vector<std::string> &defines) {
     for (std::uint32_t i = 0; i < kSpecFieldCount + 2; ++i) {
       defines.push_back(constant(i == kSpecFieldCount ? 100u : i == kSpecFieldCount + 1 ? 101u : 1u + kSpecFields[i], key[i]));
     }
     const std::uint32_t word = key[kSpecFieldCount + 2];
     const bool sheen = word == kPlainEffectWord, plain = word == kPlainWord || sheen;
-    const std::uint32_t rop = plain ? 0u : word;
-    add_scale_constants(defines, sheen);
-    const Blob text = plain       ? IRONGS_HLSL(hw_pixel_uber_core2)
-                      : rop != 0  ? (rop_blend_mode(rop) ? IRONGS_HLSL(hw_pixel_uber_core2_rop_blend) : IRONGS_HLSL(hw_pixel_uber_core2_rop))
-                      : ordered   ? IRONGS_HLSL(hw_pixel_uber_core2_interlock)
-                                  : IRONGS_HLSL(hw_pixel_uber_core2);
+    add_scale_constants(defines, r, sheen);
+    return plain       ? IRONGS_HLSL(hw_pixel_uber_core2)
+           : word != 0 ? (rop_blend_mode(word) ? IRONGS_HLSL(hw_pixel_uber_core2_rop_blend) : IRONGS_HLSL(hw_pixel_uber_core2_rop))
+           : r.ordered ? IRONGS_HLSL(hw_pixel_uber_core2_interlock)
+                       : IRONGS_HLSL(hw_pixel_uber_core2);
+  }
+
+  Pipeline make_specialised(const SpecKey &key, std::string &error) {
+    std::vector<std::string> defines;
+    const Blob text = variant_source(key, rules(), defines);
+    const std::uint32_t word = key[kSpecFieldCount + 2];
+    const std::uint32_t rop = word == kPlainWord || word == kPlainEffectWord ? 0u : word;
     std::vector<std::uint8_t> dxil;
     if (!variant_dxil(text, defines, dxil, error)) return nullptr;
     return make_graphics(gpu::GpuTopology::Triangles, Blob{dxil.data(), dxil.size()}, rop, error);
@@ -1355,7 +1370,7 @@ struct GpuDx12::Impl {
       return true;
     }
     std::vector<std::string> defines;
-    add_scale_constants(defines, false);
+    add_scale_constants(defines, rules(), false);
     if (!variant_dxil(withOrder ? IRONGS_HLSL(hw_pixel_uber_core2_interlock) : IRONGS_HLSL(hw_pixel_uber_core2), defines, storage, error)) {
       error = "this scale or early test needs its uber shader compiled: " + error;
       return false;
@@ -1364,11 +1379,16 @@ struct GpuDx12::Impl {
     return true;
   }
 
-  void open_variants() {
+  static std::uint64_t shader_set() {
+    std::uint64_t h = Variants::kHashStart;
     for (const Blob blob : {IRONGS_DXIL(hw_vertex_core2), IRONGS_HLSL(hw_pixel_uber_core2), IRONGS_HLSL(hw_pixel_uber_core2_interlock),
                             IRONGS_HLSL(hw_pixel_uber_core2_rop), IRONGS_HLSL(hw_pixel_uber_core2_rop_blend)}) {
-      variants.set_hash = Variants::hash_bytes(variants.set_hash == 0 ? Variants::kHashStart : variants.set_hash, blob.data, blob.size);
+      h = Variants::hash_bytes(h, blob.data, blob.size);
     }
+    return h;
+  }
+  void open_variants() {
+    variants.set_hash = shader_set();
     variants.make = [this](const SpecKey &key, std::string &error) { return make_specialised(key, error); };
     variants.allowed = [this](const SpecKey &key) {
       const std::uint32_t word = key[kSpecFieldCount + 2];
@@ -1376,6 +1396,23 @@ struct GpuDx12::Impl {
       return word == 0 || (ropOn && (!rop_blend_mode(word) || ropBlend));
     };
     variants.open_folder();
+    if (variants.mode == Variants::Mode::off) return;
+    std::filesystem::path file;
+    if (const auto *path = Path(Switch::COREGS_HW_DXIL_PACK); path && *path) {
+      file = std::filesystem::path(path);
+    } else {  // beside the executable, like dxcompiler.dll
+      wchar_t module[4096];
+      file = std::filesystem::path(std::wstring(module, GetModuleFileNameW(nullptr, module, 4096))).parent_path() / L"dxil.pack";
+    }
+    std::string why;
+    const auto start = std::chrono::steady_clock::now();
+    if (pack.open(file, variants.set_hash, why)) {
+      variants.packed = [this](std::uint64_t key, std::vector<std::uint8_t> &out) { return pack.find(key, out); };
+      std::fprintf(stderr, "[dx12] compiled shaders of the product: %zu, %zu different, %.0f ms\n", pack.keys(), pack.blobs(),
+                   std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+    } else {
+      std::fprintf(stderr, "[dx12] no compiled shaders of the product (%s): they are compiled here\n", why.c_str());
+    }
   }
   Pipeline triangle_pipeline(const std::uint32_t *fields, std::uint32_t pushWord) {
     const Pipeline uber = ordered ? orderedTriangles.Get() : triangles.Get();
@@ -1497,6 +1534,10 @@ bool GpuDx12::PrepareShaders(const ShaderProgress &progress, std::string &error)
                             progress, error);
 }
 
+bool GpuDx12::ReadyShaders(const ShaderProgress &progress, const std::atomic<bool> &stop, std::string &error) {
+  return impl_->variants.ready(impl_->knownVariants, progress, stop, impl_->stats, error);
+}
+
 bool GpuDx12::Init(const coregs::dx12::Handles &handles, RasterScale scale, float shift, std::string &error) {
   Impl &s = *impl_;
   if (s.ready) return true;
@@ -1589,7 +1630,9 @@ bool GpuDx12::Init(const coregs::dx12::Handles &handles, RasterScale scale, floa
 
   s.open_variants();
   const coregs::dx12::ShaderCompiler &compiler = coregs::dx12::ShaderCompiler::Instance();
-  if (s.variants.mode != Impl::Variants::Mode::off && !compiler.Available()) {
+  if (s.variants.mode != Impl::Variants::Mode::off && !compiler.Available() && !s.pack.empty()) {
+    std::fprintf(stderr, "[dx12] no run-time shader compiler (%s): a state the product does not bring uses the uber shader\n", compiler.Reason().c_str());
+  } else if (s.variants.mode != Impl::Variants::Mode::off && !compiler.Available()) {
     std::fprintf(stderr, "[dx12] WARNING: no run-time shader compiler (%s): every batch uses the uber shader, the same pixels but slower\n",
                  compiler.Reason().c_str());
     s.variants.mode = Impl::Variants::Mode::off;
@@ -1621,6 +1664,10 @@ bool GpuDx12::Init(const coregs::dx12::Handles &handles, RasterScale scale, floa
       if (!s.uber_dxil(true, orderedStorage, orderedUber, error)) return false;
       s.orderedTriangles.Attach(s.make_graphics(gpu::GpuTopology::Triangles, orderedUber, 0, error));
       if (!s.orderedTriangles) return false;
+      if (Flag(Switch::COREGS_CORE2_ORDERED_LINES)) {  // como en Vulkan
+        s.orderedLines.Attach(s.make_graphics(gpu::GpuTopology::Lines, orderedUber, 0, error));
+        if (!s.orderedLines) return false;
+      }
     }
   }
   ID3D12RootSignature *const kernels = s.kernelRoot.Get(), *const decode = s.decodeRoot.Get();
@@ -1948,8 +1995,10 @@ bool GpuDx12::Draw(const DrawBatch &batch, std::string &error) {
     if (rop_depth_mask(ropWord) != 0) record.ropDepth = depth->image, record.ropDepthView = depth->descriptor;
     s.stats.ropBatches++;
   }
+  const bool orderedLines = s.orderedLines && !record.rop &&
+                            std::all_of(batch.draws->begin(), batch.draws->end(), [](const gpu::GpuDraw &d) { return d.topology == gpu::GpuTopology::Lines; });
   bool oneDraw = s.ordered || record.rop;
-  for (const gpu::GpuDraw &draw : *batch.draws) oneDraw = oneDraw && draw.topology == gpu::GpuTopology::Triangles;
+  for (const gpu::GpuDraw &draw : *batch.draws) oneDraw = oneDraw && (orderedLines || draw.topology == gpu::GpuTopology::Triangles);
   if (oneDraw) {
     std::int32_t x0 = INT32_MAX, y0 = INT32_MAX, x1 = INT32_MIN, y1 = INT32_MIN;
     std::uint32_t first = UINT32_MAX, end = 0;
@@ -1963,9 +2012,10 @@ bool GpuDx12::Draw(const DrawBatch &batch, std::string &error) {
     }
     Impl::DeferredCommand command;
     if (end > first && scissor_rect(sc, limitX, limitY, x0, y0, x1, y1, command.scissor)) {
-      command.pipeline = ropPipeline;
+      command.pipeline = orderedLines ? s.orderedLines.Get() : ropPipeline;
+      if (orderedLines) command.topology = gpu::GpuTopology::Lines;
       // IN-496: a batch over much of the target whose triangles share no pixel needs no order inside one.
-      if (!record.rop && s.ordered && s.plainDisjoint && batch.draws->size() <= 64u &&
+      if (!record.rop && !orderedLines && s.ordered && s.plainDisjoint && batch.draws->size() <= 64u &&
           covers_much_of_target(x0, y0, x1, y1, sc, frame->width, frame->height, s.plainPercent) && batch_is_disjoint(batch, s.disjointGroup)) {
         // G6: here the road sheen's early out (IN-503) draws another picture than the generic core does (hw_core2_effect_toggles,
         // since G5; Vulkan is exact). Until that is understood the batch takes the plain variant, which is exact.
@@ -2647,6 +2697,60 @@ bool GpuDx12::ProfileReport(std::string &error) {
     const Kind &kind = kinds[rows[i].second];
     std::fprintf(stderr, "[dx12] gpu profile %7.3f ms %5u x (max %.3f) %s\n", kind.total, kind.count, kind.longest, rows[i].second.c_str());
   }
+  return true;
+}
+
+bool WriteDxilPack(const std::filesystem::path &path, const std::vector<std::uint32_t> &words, std::string &error) {
+  using Impl = GpuDx12::Impl;
+  constexpr std::size_t kKeyWords = std::tuple_size_v<SpecKey>;
+  Impl::Variants store{{"dx12", "dx12", "dxil", "IGDXIL01", "IG12VAR1"}};  // its folder keeps what an earlier build compiled
+  store.open_folder();
+  struct Work { Blob text; std::vector<std::string> defines; };
+  std::map<std::uint64_t, Work> work;
+  std::size_t asked = 0;
+  for (std::size_t i = 0; i + kKeyWords <= words.size(); i += kKeyWords) {
+    SpecKey key;
+    std::memcpy(key.data(), words.data() + i, sizeof key);
+    for (const std::uint32_t quarters : {4u, 5u, 6u, 7u, 8u}) {  // every whole scale over 1 has the constants of 2
+      for (const bool ordered : {false, true}) {                 // a GPU with rasterizer ordered views, or without them
+        Work w;
+        w.text = Impl::variant_source(key, {quarters, 2u, ordered}, w.defines);
+        ++asked;
+        work.emplace(Impl::dxil_key(w.text, w.defines), std::move(w));
+      }
+    }
+  }
+  std::vector<std::pair<std::uint64_t, const Work *>> list;
+  for (const auto &[key, w] : work) list.push_back({key, &w});
+  std::map<std::uint64_t, std::vector<std::uint8_t>> codes;
+  std::mutex mutex;
+  std::atomic<std::size_t> next{0};
+  std::atomic<bool> failed{false};
+  std::vector<std::thread> threads;
+  for (unsigned t = 0; t < std::max(2u, std::thread::hardware_concurrency()) - 1u; ++t) {
+    threads.emplace_back([&] {
+      SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+      for (std::size_t i = next++; i < list.size() && !failed; i = next++) {
+        std::vector<std::uint8_t> code;
+        std::string why;
+        const bool ok = Impl::variant_dxil(store, list[i].second->text, list[i].second->defines, code, why);
+        std::lock_guard<std::mutex> lock(mutex);
+        if (!ok) { if (!failed.exchange(true)) error = why; return; }
+        codes.emplace(list[i].first, std::move(code));
+        if (codes.size() % 250 == 0) std::fprintf(stderr, "[dxil] %zu of %zu\n", codes.size(), list.size());
+      }
+    });
+  }
+  for (std::thread &t : threads) t.join();
+  if (failed) return false;
+  std::size_t distinct = 0;
+  std::uint64_t raw = 0;
+  if (!DxilPack::write(path, Impl::shader_set(), codes, distinct, raw)) return error = "the pack cannot be written", false;
+  std::uint64_t apart = 0;
+  for (const auto &[key, code] : codes) apart += code.size();
+  std::error_code ignored;
+  std::fprintf(stderr, "[dxil] %zu states asked, %zu shaders, %zu different; %.1f MB one by one, %.1f MB without repeats, %.2f MB in the pack\n", asked, codes.size(), distinct,
+               static_cast<double>(apart) / 1e6, static_cast<double>(raw) / 1e6, static_cast<double>(std::filesystem::file_size(path, ignored)) / 1e6);
   return true;
 }
 

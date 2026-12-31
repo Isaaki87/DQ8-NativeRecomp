@@ -23,10 +23,10 @@ enum Pad : std::uint16_t { kSelect = 1, kL3 = 2, kR3 = 4, kStart = 8, kUp = 16, 
 // Teclado: 16 botones y cuatro direcciones de la palanca izquierda.
 struct Key { int vk; std::uint32_t bit; };
 constexpr std::uint32_t kStickUp = 1u << 16, kStickDown = 1u << 17, kStickLeft = 1u << 18, kStickRight = 1u << 19;
-constexpr std::uint32_t kLookLeft = 1u << 20, kLookRight = 1u << 21;
+constexpr std::uint32_t kLookLeft = 1u << 20, kLookRight = 1u << 21, kLookUp = 1u << 22, kLookDown = 1u << 23;
 constexpr Key kKeys[] = {{VK_UP, kUp}, {VK_DOWN, kDown}, {VK_LEFT, kLeft}, {VK_RIGHT, kRight}, {'K', kCross}, {'L', kCircle}, {'I', kTriangle}, {'J', kSquare},
                          {VK_RETURN, kStart}, {VK_BACK, kSelect}, {'Q', kL1}, {'E', kR1}, {'1', kL2}, {'3', kR2}, {'W', kStickUp}, {'S', kStickDown}, {'A', kStickLeft}, {'D', kStickRight},
-                         {'F', kLookLeft}, {'H', kLookRight}};
+                         {'F', kLookLeft}, {'H', kLookRight}, {'T', kLookUp}, {'G', kLookDown}};
 constexpr Key kButtons[] = {{XINPUT_GAMEPAD_DPAD_UP, kUp}, {XINPUT_GAMEPAD_DPAD_DOWN, kDown}, {XINPUT_GAMEPAD_DPAD_LEFT, kLeft}, {XINPUT_GAMEPAD_DPAD_RIGHT, kRight},
                             {XINPUT_GAMEPAD_START, kStart}, {XINPUT_GAMEPAD_BACK, kSelect}, {XINPUT_GAMEPAD_LEFT_THUMB, kL3}, {XINPUT_GAMEPAD_RIGHT_THUMB, kR3},
                             {XINPUT_GAMEPAD_LEFT_SHOULDER, kL1}, {XINPUT_GAMEPAD_RIGHT_SHOULDER, kR1}, {XINPUT_GAMEPAD_A, kCross}, {XINPUT_GAMEPAD_B, kCircle}, {XINPUT_GAMEPAD_X, kSquare}, {XINPUT_GAMEPAD_Y, kTriangle}};
@@ -235,6 +235,8 @@ PadState Window::pad(bool keyboard) const {
     if (k & kStickRight) p.left_x = 255;
     if (k & kLookLeft) p.right_x = 0;
     if (k & kLookRight) p.right_x = 255;
+    if (k & kLookUp) p.right_y = 0;
+    if (k & kLookDown) p.right_y = 255;
     XINPUT_STATE s{};
     // Un mando ausente cuesta milisegundos en cada consulta: se vuelve a buscar cada dos segundos.
     static thread_local ULONGLONG retry = 0;

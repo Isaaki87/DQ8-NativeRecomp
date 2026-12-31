@@ -35,7 +35,7 @@ launch::LaunchConfig App::game_config() const {
     auto &g = c.graphics;
     g.window = g.hardware = true, g.api = s.api, g.scale_quarters = static_cast<std::uint32_t>(s.scale * 4), g.filter = s.filter, g.vsync = s.vsync, g.hd_text = s.hd_text;
     g.experience = s.enhanced ? launch::Experience::pc : launch::Experience::original, g.fps = static_cast<unsigned>(s.fps);
-    g.shader_cache = args_.data / "cache" / "shaders";
+    g.shader_cache = args_.data / "cache" / "shaders", g.prepare_shaders = true;
     g.movies.height = s.movies, g.movies.fps = s.movies_fps, g.movies.folder = args_.data / "cinematicas";
     static constexpr const char *profiles[] = {"", "eco", "equilibrado", "turbo"};
     SYSTEM_POWER_STATUS power{};
@@ -66,17 +66,58 @@ void App::order(Order o) {
 
 void App::begin(Order o) {
     if (control_ && control_->phase() == Phase::ended) return reopen({});
+    if (auto g = new_graphics()) return from_pause_ = in_game(), apply_graphics(std::move(*g), [this, o = std::move(o)] { begin(o); });
     zing_.cancel();  // jugando, solo la preparación que se aparta cuando el juego la necesita
     from_pause_ = in_game();
-    if (control_) control_->volume = settings_.volume, control_->language = console_language(language());
+    if (control_) control_->volume = settings_.volume, control_->language = console_language(language()), control_->camera = camera();
     order(std::move(o));
-    if (!control_->language) control_->volume = settings_.volume, control_->language = console_language(language());
+    if (!control_->language) control_->volume = settings_.volume, control_->language = console_language(language()), control_->camera = camera();
     stage_ = Stage::loading, cover_at_ = now(), pages_.clear();
     music_.fade_out(theme_.music_out);
 }
 
+// Lo que falta por preparar antes de empezar. Con todo en la caché acaba enseguida, y entonces no se enseña nada.
+bool App::preparing(Progress &g) {
+    const std::uint32_t all = control_ ? control_->shaders_total.load() : 0, done = control_ ? control_->shaders.load() : 0;
+    if (stage_ != Stage::loading || done >= all || control_->skip_shaders) return shaders_at_ = 0, false;
+    if (!shaders_at_) shaders_at_ = now();
+    g = {static_cast<double>(done) / all, tr(Text::s_shaders), tr(Text::s_shaders_help, std::to_string(done), std::to_string(all))};
+    return now() - shaders_at_ > 0.6;
+}
+
+std::optional<launch::Graphics> App::new_graphics() const {
+    if (!control_) return {};
+    const launch::Graphics want = game_config().graphics;
+    launch::Graphics g = config_.graphics;  // las cinemáticas se eligen al abrir
+    g.api = want.api, g.scale_quarters = want.scale_quarters, g.filter = want.filter, g.vsync = want.vsync, g.hd_text = want.hd_text, g.experience = want.experience, g.fps = want.fps;
+    const launch::Graphics &now = config_.graphics;
+    const bool same = g.api == now.api && g.scale_quarters == now.scale_quarters && g.filter == now.filter && g.vsync == now.vsync && g.hd_text == now.hd_text && g.experience == now.experience &&
+                      (g.fps == now.fps || g.experience == launch::Experience::original);
+    return same ? std::nullopt : std::optional(g);
+}
+
+// Con el juego en pausa: la sesión rehace la parte gráfica y lo deja donde estaba. Después sigue lo que se iba a hacer.
+void App::apply_graphics(launch::Graphics g, std::function<void()> then) {
+    wanted_ = g, then_ = std::move(then);
+    control_->shaders_total = 0, control_->shaders = 0;
+    // Quien ya saltó la preparación no la vuelve a ver por algo que no pide otros sombreadores.
+    if (g.api != config_.graphics.api || g.scale_quarters != config_.graphics.scale_quarters) control_->skip_shaders = false;
+    Order o;
+    o.kind = Order::Kind::graphics, o.graphics = std::move(g);
+    control_->send(std::move(o));
+    stage_ = Stage::loading, cover_at_ = now(), pages_.clear();
+}
+
+int App::camera() const {
+    using Choice = launch::dq8_pal::CameraChoice;
+    return settings_.camera_chosen ? (settings_.camera_x ? Choice::kHorizontal : 0) | (settings_.camera_y ? Choice::kVertical : 0) : Choice::kUnset;
+}
+
 void App::tick_game() {
     if (!control_) return;
+    using Choice = launch::dq8_pal::CameraChoice;
+    if (const int c = control_->camera; c != camera() && c != Choice::kUnset)  // cambiada en el menú del propio juego
+        change([&] { settings_.camera_x = c & Choice::kHorizontal, settings_.camera_y = c & Choice::kVertical, settings_.camera_chosen = true; });
     const Phase phase = control_->phase();
     if (waiting_ && (phase == Phase::parked || phase == Phase::paused)) return control_->send(*std::exchange(waiting_, std::nullopt));
     if (const auto r = control_->take_reply()) return answered(*r);
@@ -85,6 +126,7 @@ void App::tick_game() {
         return reopen(control_->failure());
     }
     if (waiting_ || phase == Phase::busy) return;
+    if (then_ && (phase == Phase::parked || phase == Phase::paused)) return std::exchange(then_, nullptr)();
     if (stage_ == Stage::loading && phase == Phase::playing && now() - cover_at_ > 0.8) {
         stage_ = Stage::playing, cover_end_ = now(), start_used_ = start_held_ = true;
         if (!settings_.welcomed) {
@@ -119,6 +161,18 @@ void App::answered(const session::Reply &r) {
             default: notice_ = tr(Text::p_saved), notice_at_ = now(); return refresh();
             }
         }
+    } else if (r.kind == Kind::graphics) {
+        if (r.ok) return void(config_.graphics = wanted_);  // y tick_game sigue con lo que se iba a hacer
+        // Se sigue con los de antes, que son los que hay: las opciones tienen que decir lo mismo.
+        then_ = nullptr;
+        const launch::Graphics &g = config_.graphics;
+        change([&] {
+            settings_.api = g.api, settings_.scale = static_cast<int>(g.scale_quarters / 4), settings_.filter = g.filter, settings_.vsync = g.vsync, settings_.hd_text = g.hd_text;
+            settings_.enhanced = g.experience == launch::Experience::pc, settings_.fps = static_cast<int>(g.fps);
+        });
+        stage_ = from_pause_ ? Stage::paused : Stage::menu, pages_.clear();
+        from_pause_ ? pause_menu() : enter_menu();
+        message(tr(Text::problem), {tr(Text::z_graphics_failed), r.error});
     } else if (r.kind == Kind::whack) {
         refresh();
         if (!r.ok) message(tr(Text::z_cheats), {tr(Text::w_refused), r.error});
@@ -142,6 +196,7 @@ void App::reopen(const std::string &why) {
 
 void App::end_game() {
     if (!game_thread_.joinable()) return;
+    control_->skip_shaders = true;
     waiting_.reset(), window_.vibrate(0);
     const double from = now();
     for (;;) {
@@ -209,14 +264,17 @@ void App::overlay(double at) {
 
 // ---- Pausa ----
 
+void App::back_to_game(bool talk) {
+    if (auto g = new_graphics()) return from_pause_ = true, apply_graphics(std::move(*g), [this, talk] { back_to_game(talk); });
+    control_->volume = settings_.volume;
+    control_->resume(talk);
+    stage_ = Stage::playing, cover_end_ = welcome_until_ = 0, start_used_ = start_held_ = true, fps_at_ = 0, pages_.clear(), canvas_.show(false);
+}
+
 void App::pause_menu() {
     Page p;
     p.look = Page::Look::menu;
-    const auto resume = [this](bool talk) {
-        control_->volume = settings_.volume;
-        control_->resume(talk);
-        stage_ = Stage::playing, cover_end_ = welcome_until_ = 0, start_used_ = start_held_ = true, fps_at_ = 0, pages_.clear(), canvas_.show(false);
-    };
+    const auto resume = [this](bool talk) { back_to_game(talk); };
     p.fill = [this, resume](Page &q) {
         const auto add = [&](Text t, const char *help, std::function<void()> go, bool needs_game = false) {
             Item i(tr(t), help);
@@ -403,7 +461,6 @@ void App::new_adventure() {
         Item mode(tr(Text::g_mode), tr(Text::g_mode_help));
         mode.value = tr(settings_.enhanced ? Text::g_mode_enhanced : Text::g_mode_original);
         mode.change = [this](int) { change([&] { settings_.enhanced = !settings_.enhanced; }); };
-        if (control_) mode.help += std::string(" ") + tr(Text::needs_restart);
         Item go(tr(Text::n_start));
         if (!name_.empty() && !launch::dq8_pal::encode_name(name_, console_language(language()))) go.why = tr(Text::n_name_bad);  // Ç y Õ dependen del idioma
         if (name_.empty()) go.why = tr(Text::n_no_name);

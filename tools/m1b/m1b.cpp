@@ -12,6 +12,7 @@
 #include "hw_dx12_device.hpp"
 #endif
 #include "core2/core2_renderer.hpp"
+#include "cpuref/cpuref_draw.hpp"
 #include "cpuref/cpuref_replay.hpp"
 #include "writeback/hw_gs_writeback.hpp"
 #include "writeback/hw_writeback_replay_target.hpp"
@@ -44,6 +45,7 @@ using namespace coregs;
 namespace {
 constexpr std::size_t kMemory = 4u << 20;
 std::string g_dump;
+std::string g_pixel;  // X,Y: con --censo, las primitivas que lo cubren, con sus vertices
 
 #if defined(IRONGS_DX11) || defined(IRONGS_DX12)
 std::string adapter_name(void *adapter) {
@@ -261,7 +263,19 @@ return t;
 class Census final : public cpuref::ReplayTarget {
 public:
     Census(Reference &a, std::FILE *out) : a_(a), out_(out) {
-        a_.renderer().batchObserver = [this](const Batch &b) { std::fprintf(out_, "{\"campo\":%llu,\"lote\":%s}\n", (unsigned long long)frames_, describe(b).c_str()); };
+        a_.renderer().batchObserver = [this](const Batch &b) {
+            int px = 0, py = 0;
+            if (std::sscanf(g_pixel.c_str(), "%d,%d", &px, &py) != 2) return void(std::fprintf(out_, "{\"campo\":%llu,\"lote\":%s}\n", (unsigned long long)frames_, describe(b).c_str()));
+            for (std::size_t i = 0; i < b.prims.size(); ++i) {
+                const auto &p = b.prims[i];
+                const Vertex *v = &b.vertices[p.first];
+                if (p.count != 3 ? !(cpuref::SpriteCoversPixel(v[0].x4, v[1].x4, px) && cpuref::SpriteCoversPixel(v[0].y4, v[1].y4, py)) : !cpuref::TriangleCoversPixel(v[0], v[1], v[2], px, py)) continue;
+                std::fprintf(out_, "{\"campo\":%llu,\"n\":%zu,\"lote\":%s,\"vertices\":[", (unsigned long long)frames_, i, describe(b).c_str());
+                for (std::uint32_t k = 0; k < p.count; ++k)
+                    std::fprintf(out_, "%s[%.4f,%.4f,%u,%.6g,%.6g,%.6g,%d,%d,%d,%d]", k ? "," : "", v[k].x4 / 16.0, v[k].y4 / 16.0, static_cast<unsigned>(v[k].z), static_cast<double>(v[k].s), static_cast<double>(v[k].t), static_cast<double>(v[k].q), int(v[k].r), int(v[k].g), int(v[k].b), int(v[k].a));
+                std::fprintf(out_, "]}\n");
+            }
+        };
     }
     bool GifTransfer(std::uint32_t path, const std::vector<std::uint8_t> &b) override { return a_.GifTransfer(path, b); }
     bool WritePrivileged(std::uint32_t a, std::uint64_t v) override { return a_.WritePrivileged(a, v); }
@@ -449,7 +463,7 @@ cpuref::CaptureWriter synthetic(Kind kind) {
 
 int usage() {
     std::fprintf(stderr, "alchemy_m1b [--api cpu|vulkan|d3d12|d3d11] [--sin-orden] [--sin-especializar] [--solo-ultimo] [--referencia-doble] [--realimentacion-pixel] [--adaptador NOMBRE] [--traza F.gs]... [--json F]\n"
-                         "            [--inyectar] [--exigir-iguales] [--lotes CAMPO:F.jsonl] [--volcar F] [--censo F.jsonl] [--auditoria F.jsonl]\nSin --traza usa los casos sinteticos. --api cpu compara la referencia consigo misma.\n");
+                         "            [--inyectar] [--exigir-iguales] [--lotes CAMPO:F.jsonl] [--volcar F] [--censo F.jsonl [--pixel X,Y]] [--auditoria F.jsonl]\nSin --traza usa los casos sinteticos. --api cpu compara la referencia consigo misma.\n");
     return 2;
 }
 }
@@ -473,6 +487,7 @@ int main(int argc, char **argv) {
         else if (a == "--traza") traces.push_back(argv[++i]);
         else if (a == "--json") json = argv[++i];
         else if (a == "--volcar") g_dump = argv[++i];
+        else if (a == "--pixel") g_pixel = argv[++i];
         else if (a == "--lotes") batches = argv[++i];
         else if (a == "--censo") census = argv[++i];
         else if (a == "--auditoria") audit = argv[++i];

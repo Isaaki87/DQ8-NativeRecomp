@@ -2,6 +2,7 @@
 // Copyright (c) 2026 DQ8 Native Recomp contributors
 // Opciones y piloto contra un título simulado. El simulador imita lo observado en el juego (docs/LANZADOR_F2.md).
 #include "launch/config.hpp"
+#include "launch/dq8_camera.hpp"
 #include "launch/menu_pilot.hpp"
 #include "util/lock.hpp"
 
@@ -115,7 +116,29 @@ static Outcome drive(FakeTitle &t, Goal goal, std::uint64_t most = 20000) {
     return {p.status(), p.message(), v, presses};
 }
 
-// Opciones gráficas y de VU1 (F4). La escala interna no puede pasar de x2 por ningún camino de la línea de órdenes.
+// Opciones gráficas y de VU1 (F4). La escala interna no puede pasar de x3 (D57) por ningún camino de la línea de órdenes.
+// Memoria inventada con la petición de medir en su sitio: lo que se prueba es la previsión, sin nada del juego.
+static bool sky(std::initializer_list<std::pair<int, int>> path, int asked = 1) {
+    std::vector<std::uint8_t> ram(0x400000);
+    const auto put = [&](std::uint32_t at, std::int32_t v) { std::memcpy(&ram[at], &v, 4); };
+    put(0x3E0298, 0x100000), put(0x100270, 0x110000), put(0x110004, 512), put(0x110008, 448), put(0x103CC0, asked);
+    dq8_pal::SkyRead read;
+    bool last = false;
+    for (const auto &[x, y] : path) put(0x103CC4, x), put(0x103CC8, y), last = read.coming(ram);
+    return last;
+}
+static void sky_read() {
+    check(sky({{-23, 65}, {-11, 65}, {1, 66}}), "el sol va a entrar en pantalla: se avisa");
+    check(!sky({{-60, 65}, {-48, 65}, {-36, 65}}), "aun lejos del borde: no");
+    check(!sky({{8, 65}, {0, 65}, {-8, 65}}), "saliendo: no");
+    check(!sky({{1, 65}, {1, 65}}), "quieto en el borde: no");
+    check(!sky({{-400, 65}, {200, 65}}), "un salto es otro plano: no");
+    check(!sky({{1, 66}}), "con un solo dato no se preve");
+    check(!sky({{-23, 65}, {-11, 65}, {1, 66}}, 0), "sin peticion: no");
+    dq8_pal::SkyRead none;
+    check(!none.coming({}) && !none.coming(std::vector<std::uint8_t>(64)), "sin memoria no se lee fuera");
+}
+
 static void graphics_options() {
     const auto read = [](std::vector<std::string> extra, LaunchConfig &c) {
         std::vector<std::string> args{"--elf", "a", "--iso", "b"};
@@ -131,7 +154,9 @@ static void graphics_options() {
               w.graphics.api == GpuApi::d3d12 && w.graphics.scale_quarters == 7 && w.graphics.filter == Filter::bilinear && w.graphics.threads == 2 && w.graphics.fullscreen, "opciones de ventana");
     LaunchConfig x;
     check(read({"--gs", "hardware", "--escala", "2"}, x) && x.graphics.scale_quarters == 8, "escala x2");
-    for (const char *bad : {"0", "0.5", "1.1", "2.25", "3", "4", "-1", ""}) { LaunchConfig c; check(!read({"--gs", "hardware", "--escala", bad}, c), "escala fuera de rango rechazada"); }
+    LaunchConfig x3;
+    check(read({"--gs", "hardware", "--escala", "3"}, x3) && x3.graphics.scale_quarters == 12, "escala x3");
+    for (const char *bad : {"0", "0.5", "1.1", "2.25", "2.5", "4", "-1", ""}) { LaunchConfig c; check(!read({"--gs", "hardware", "--escala", bad}, c), "escala fuera de rango rechazada"); }
     for (const char *bad : {"0", "4", "x"}) { LaunchConfig c; check(!read({"--gs", "hardware", "--hilos", bad}, c), "hilos fuera de rango rechazados"); }
     { LaunchConfig c; check(!read({"--api", "vulkan"}, c), "API sin GPU rechazada"); }
     { LaunchConfig c; check(!read({"--gs", "hardware", "--api", "opengl"}, c), "API desconocida rechazada"); }
@@ -149,6 +174,11 @@ static void graphics_options() {
     for (const unsigned n : {30u, 40u, 50u, 60u}) { LaunchConfig c; check(read({"--ventana", "--modo", "pc", "--fps", std::to_string(n)}, c) && c.graphics.fps == n, "limite de imagenes"); }
     for (const char *bad : {"0", "25", "29", "61", "120", "-60", "x", ""}) { LaunchConfig c; check(!read({"--ventana", "--modo", "pc", "--fps", bad}, c), "limite fuera de lista rechazado"); }
     { LaunchConfig c; check(!read({"--ventana", "--fps", "60"}, c), "limite sin Modo PC rechazado"); }
+    { LaunchConfig c; check(read({"--ventana", "--modo", "pc"}, c) && !c.graphics.depth_hle, "DepthHLE, apagado si no se pide"); }
+    { LaunchConfig c; check(read({"--ventana", "--modo", "pc", "--depthhle", "si"}, c) && c.graphics.depth_hle, "DepthHLE a peticion"); }
+    { LaunchConfig c; check(read({"--ventana", "--cache-shaders", "x", "--preparar-shaders", "si"}, c) && c.graphics.prepare_shaders, "preparar los shaders antes de empezar"); }
+    { LaunchConfig c; check(!read({"--ventana", "--preparar-shaders", "si"}, c) && !read({"--ventana", "--cache-shaders", "x", "--preparar-shaders", "x"}, c), "prepararlos sin cache o con otro valor, rechazado"); }
+    { LaunchConfig c; check(!read({"--ventana", "--depthhle", "si"}, c) && !read({"--ventana", "--modo", "pc", "--depthhle", "x"}, c), "DepthHLE sin Modo PC o con otro valor, rechazado"); }
     { LaunchConfig c; check(!read({"--modo", "pc"}, c), "Modo PC por software rechazado"); }
     { LaunchConfig c; check(!read({"--ventana", "--modo", "pc", "--hilos", "1"}, c), "Modo PC con un hilo rechazado"); }
     { LaunchConfig c; check(!read({"--ventana", "--modo", "turbo"}, c), "modo desconocido rechazado"); }
@@ -163,8 +193,45 @@ static void graphics_options() {
     { LaunchConfig c; check(!read({"--vu1", "jit"}, c), "VU1 desconocido rechazado"); }
 }
 
+// La cámara: solo se toca lo que es una cámara del juego, y solo si hace falta.
+void camera() {
+    using namespace dq8_pal;
+    std::vector<std::uint8_t> ram(32u << 20);
+    const auto put = [&](std::uint32_t at, std::uint32_t v) { std::memcpy(ram.data() + at, &v, 4); };
+    const auto get = [&](std::uint32_t at) { std::uint32_t v; std::memcpy(&v, ram.data() + at, 4); return v; };
+    constexpr std::uint32_t turn = 0x3D99999A, tilt = 0x40400000, minus = 0x80000000;
+    const auto object = [&](std::uint32_t slot, std::uint32_t p, std::uint32_t type, std::uint32_t speed) {
+        put(0x3FEB2C + slot * 0x3C, p);
+        if (p + 0x24C < ram.size()) put(p + 0xC0, type), put(p + 0x244, speed), put(p + 0x248, tilt), put(p + 0x24C, speed);
+    };
+    CameraControl c(ram);
+    check(c.orient({true, true}) == 0, "sin camaras no se toca nada");
+    put(0x3FEB28, 6);
+    object(0, 0x93C250, 0x3DDBB0, turn), object(1, 0x93CE30, 0x3DEAF0, turn), object(2, 0x940000, 0x3DDB20, turn), object(3, 0x950000, 0x3DDBB0, 0x41200000), object(4, 0x1FFFFF0, 0, 0);
+    const auto original = ram;
+    check(c.orient({}) == 2 && c.option() == CameraInversion{} && ram == original, "sin invertir no se escribe ni un byte");
+    check(c.orient({true, false}) == 2 && get(0x93C250 + 0x244) == (turn | minus) && get(0x93C250 + 0x24C) == (turn | minus) && get(0x93C250 + 0x248) == tilt && get(0x93CE30 + 0x244) == (turn | minus), "solo la horizontal");
+    check(get(0x940000 + 0x244) == turn && get(0x950000 + 0x244) == 0x41200000, "lo que no es una camara se deja");
+    check(c.orient({false, true}) == 2 && get(0x93C250 + 0x244) == turn && get(0x93C250 + 0x248) == (tilt | minus), "solo la vertical, y repetir no la vuelve a girar");
+    check(c.orient({false, true}) == 2 && c.orient({}) == 2 && ram == original, "al quitarla todo queda como estaba");
+
+    CameraChoice who;
+    constexpr int h = CameraChoice::kHorizontal, v = CameraChoice::kVertical, none = CameraChoice::kUnset;
+    check(who.tick(c, none) == none && ram == original, "sin elegir nada, el juego original");
+    c.option({false, true});
+    check(who.tick(c, none) == v && get(0x93C250 + 0x248) == (tilt | minus), "sin elegir, vale lo que ya tenia el jugador en su partida");
+    check(who.tick(c, h) == h && c.option() == CameraInversion{true, false}, "lo elegido en el lanzador se aplica en el acto");
+    c.option({true, true});
+    check(who.tick(c, h) == (h | v), "lo cambiado en el menu del juego llega al lanzador");
+    check(who.tick(c, h | v) == (h | v) && who.tick(c, 0) == 0 && ram == original, "y se puede quitar");
+    who.forget(), c.option({true, true});
+    check(who.tick(c, 0) == 0 && c.option() == CameraInversion{}, "otra partida no cambia lo elegido");
+}
+
 int main(int argc, char **argv) {
     graphics_options();
+    sky_read();
+    camera();
     const bool negative = argc > 1 && !std::strcmp(argv[1], "--inyectar");
     using S = MenuPilot::Status;
     {

@@ -169,6 +169,7 @@ public:
     bool Init(const coregs::dx12::Handles &handles, std::string &error);  // G4: on Direct3D 12 (core 2 only)
 #endif
     bool PrepareShaders(const std::function<void(std::size_t, std::size_t)> &progress, std::string &error);  // IN-507
+    bool ReadyShaders(const std::function<void(std::size_t, std::size_t)> &progress, const std::atomic<bool> &stop, std::string &error);
 
     bool GifTransfer(std::uint32_t path, const std::uint8_t *bytes, std::size_t byteCount);
     bool GifBusy(std::uint32_t path) const;
@@ -178,6 +179,7 @@ public:
     void SetMemory(const std::uint8_t *bytes);
     void ClearVram();
     void SaveState(std::vector<std::uint8_t> &out);
+    void SaveRegisters(std::vector<std::uint8_t> &out) const;  // RegisterFile; empty with a packet or an upload half way
     bool LoadState(const std::uint8_t *data, std::size_t size);
     std::size_t ReadFifo(void *destination, std::size_t byteCount);
     void Flush();

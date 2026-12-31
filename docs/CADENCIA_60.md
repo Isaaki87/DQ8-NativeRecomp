@@ -31,13 +31,23 @@ El juego entrega la lista de dibujo de la imagen N entera, dentro de un campo, y
 5. La imagen del juego no se dibuja aparte si ningún instante cae justo en ella: la primera intermedia sube sus texturas y hace sus veces. Si alguien necesita
    la memoria gráfica exacta (una lectura, un estado guardado), antes se dibuja tal como la mandó el juego.
 
+**Cuando el juego lee de la gráfica** (campo, magia, sol o luna en pantalla) el orden es otro: la escena se envía según llega, se dibuja tal como la mandó el
+juego y se pide la lectura. Las intermedias se encargan justo detrás de esa petición, sin esperar a que el juego la reciba: la gráfica atiende en orden y el valor
+sigue siendo el exacto. Salen hacia atrás desde la imagen nueva y todas son prescindibles. Analizar la escena también va detrás de la petición.
+
+Tienen un presupuesto de tiempo, en el VU1 y en la gráfica (con sus marcas de tiempo), y un **margen que se aprende**: empieza en 6 ms, sube 1 si el juego va tarde y
+6 si pierde un campo por ellas, hasta 12, y baja 1 cada 50 escenas a tiempo, o cada 1500 si ya se perdió alguno. Ese margen es de la gráfica: al VU1 se le piden 4 ms como mucho. Tras una pérdida se descansa 50 escenas, y
+el doble cada vez, hasta 1600. Si la escena siguiente ya ha llegado, no se dibuja ninguna más de la anterior. Mientras se descansa la escena no se guarda ni se analiza y la última imagen se repite a 60 Hz sin bloquear el
+render. Con intermedias, la imagen exacta no se enseña; por eso, si el render rechaza todas las de una escena, avisa al VU1 y se descansa de 3 a 50 escenas;
+si sigue rechazándolas, el margen baja 1 ms por descanso, hasta los 6 iniciales.
+
 **Qué es y qué no es.** Cada imagen es un dibujo completo de la geometría original. No se mezclan píxeles, no hay vectores de movimiento ni red neuronal.
 Tampoco hay 60 pasos de simulación: el juego sigue decidiendo 25 o 50 veces por segundo, y entre dos decisiones las posturas se interpolan.
 El mando se lee igual que en el original.
 
 ## 3. La aventura va primero
 
-- **Margen.** Cada imagen sale en su instante más el mínimo con el que las últimas 32 llegaron a tiempo, 20 ms como mucho. Se ajusta solo.
+- **Margen.** Cada imagen sale en su instante más el mínimo con el que las últimas 32 llegaron a tiempo, 20 ms como mucho, o 36 si el juego lee de la gráfica. Se ajusta solo.
 - **Renuncia.** Si una imagen no va a llegar, no se dibuja. Se decide dos veces: al encargarla y, con lo que ya se sabe del retraso, justo antes de dibujarla.
 - **Prioridad.** El hilo que emula tiene un punto más de prioridad que los demás. Con pocos núcleos falta fluidez, no juego.
 - **Guardar.** Capturar la máquina obliga al juego a esperar al render. Mientras dura, se renuncia a las imágenes de más y ninguna espera a su instante.
@@ -51,7 +61,7 @@ El mando se lee igual que en el original.
 - **Un objeto va entero.** Si su matriz espera, sus luces y parámetros también.
 - **Nada se inserta.** Lo que entra en cuadro aparece cuando lo enseña el juego. Insertarlo antes dibujaba con texturas que no estaban en memoria.
 - **Un salto no es un movimiento.** Más de 60 unidades por imagen, u 8 si la identidad se deduce solo por el lugar en la lista, y el objeto espera a la imagen del juego.
-- **Un cambio de plano no se interpola.**
+- **Un cambio de plano no se interpola.** Se reconoce por la posición real del ojo, no por la traslación de la matriz: lejos del origen, girar la cambia mucho.
 - **Las órdenes con interrupción se envían sin ella:** el juego no debe enterarse.
 - **Si nada se ha movido, no se dibuja.**
 
@@ -64,6 +74,8 @@ El mando se lee igual que en el original.
 - **Restos en el VU1.** Al acabar, su búfer de salida puede conservar vértices de una intermedia (106 bytes en la prueba), y un estado guardado en Modo PC los lleva.
   El juego no los lee: la RAM, el sonido, el disco y las imágenes siguientes salen idénticos. Quitarlos costaría una pasada más del VU1 por escena.
 - El runtime no se toca: cambiarlo invalidaría los guardados rápidos. Por eso el modo sustituye desde fuera el bucle del hilo del VU1.
+
+- **La primera lectura del sol se prevé** (`Options::expects_read`, `SkyRead`): sin eso encontraba dos escenas sin dibujar y paraba el juego 45-78 ms en la ROG Ally X. En el laboratorio, `--aviso-lectura 1`. Informe de F3, sección 14.
 
 ## 6. Laboratorio
 

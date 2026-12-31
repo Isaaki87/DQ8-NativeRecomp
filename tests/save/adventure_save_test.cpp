@@ -83,6 +83,16 @@ int main(int argc, char **argv) {
     check(save::refuse_reason(info, id, info.card).has_value(), "rechaza otra serializacion");
     id = here, id.runtime = "otro";
     check(save::refuse_reason(info, id, info.card).has_value(), "rechaza otro runtime");
+    Info before = info;
+    const std::string base = "ps2rt-prueba+ee-1", old = "+vu1-69d9de929a17b7e6", now = "+vu1-626668fd313cd93d";
+    before.identity.runtime = base + old, id = here, id.runtime = base + now;
+    check(!save::refuse_reason(before, id, info.card), "acepta la traduccion del VU1 anterior, que guarda lo mismo");
+    before.identity.runtime = base + "+vu1-0000000000000000";
+    check(save::refuse_reason(before, id, info.card).has_value(), "rechaza una traduccion del VU1 desconocida");
+    before.identity.runtime = base + now, id.runtime = base + old;
+    check(save::refuse_reason(before, id, info.card).has_value(), "no vale al reves");
+    before.identity.runtime = "ps2rt-otro+ee-1" + old, id.runtime = base + now;
+    check(save::refuse_reason(before, id, info.card).has_value(), "la equivalencia no tapa otro runtime");
     check(save::refuse_reason(info, here, save::print_card(negative ? &card : &other)).has_value(), "rechaza otra tarjeta");
     check(save::refuse_reason(info, here, save::print_card(nullptr)).has_value(), "rechaza si falta la tarjeta");
 

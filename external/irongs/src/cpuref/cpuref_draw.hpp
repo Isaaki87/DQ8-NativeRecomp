@@ -38,6 +38,13 @@ struct DrawStats {
 // Window pixel of a 12.4 coordinate (floor), for points and line endpoints.
 int32_t WindowPixel(int32_t coordinate4);
 
+// DQ8 Native Recomp (2026-12-30, OOMPH F4). El pixel de un extremo de linea es el mas cercano, como en los triangulos, que muestrean en
+// coordenadas enteras; antes se redondeaba hacia abajo y el contorno de un modelo quedaba medio pixel arriba y a la izquierda. El ultimo
+// pixel no se dibuja: es el primero de la siguiente, y con mezcla la union salia dos veces mas oscura. A escala, una linea mide un pixel
+// nativo de ancho, no uno de salida. COREGS_CORE2_NATIVE_LINES=0 devuelve lo anterior (A/B).
+bool NativeLines();
+inline int32_t LineBias() { return NativeLines() ? 8 : 0; }
+
 // Triangle coverage of pixel (px, py): the pixel centre is the integer position. Edges are
 // tested with the top-left rule of 01.4. Returns false for degenerate triangles.
 bool TriangleCoversPixel(const Vertex& a, const Vertex& b, const Vertex& c, int32_t px, int32_t py);

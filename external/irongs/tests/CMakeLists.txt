@@ -174,16 +174,31 @@ if(IRONGS_BUILD_PROFILE_GT4)
             hw_core2_patch_bits hw_core2_patch_blocks hw_core2_over_target_memo hw_core2_mipmaps
             hw_core2_present_scale hw_core2_forced_bilinear hw_core2_specialised hw_core2_upload_memo
             hw_core2_depth_clear hw_core2_scanmsk hw_core2_display_memory hw_core2_shader_cache
-            hw_core2_prepare_shaders hw_core2_shader_guard hw_core2_whole_clears hw_core2_rop
+            hw_core2_prepare_shaders hw_core2_ready_shaders hw_core2_shader_guard hw_core2_whole_clears hw_core2_unit_sprites hw_core2_rop
             hw_core2_road_sheen hw_core2_delayed_downloads hw_core2_compute_fills hw_core2_self_texture
             hw_core2_texture_replacement hw_core2_overlap_order hw_core2_point_quads
             hw_core2_sampled_war hw_core2_vertex_range hw_core2_gpu_time
-            hw_core2_effect_toggles hw_scale_target_extent hw_tone_hle_exact
+            hw_core2_effect_toggles hw_core2_ordered_lines hw_scale_target_extent hw_tone_hle_exact
             hw_glm_decode hw_glm_swizzle hw_glm_clut hw_glm_unswizzle hw_glm_upload_merge
             hw_glm_host_upload)
         add_test(NAME wb_${t} COMMAND coregs_writeback_tests ${t})
         set_tests_properties(wb_${t} PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
     endforeach()
+    # DQ8 Native Recomp: 300 variantes de una en una y en frio son 275 s; con el equipo ocupado, mas de 300.
+    set_tests_properties(wb_hw_core2_shader_guard PROPERTIES TIMEOUT 900)
+    # DQ8 Native Recomp: wb_hw_core2_ready_shaders above is Vulkan; these are the other two.
+    if(IRONGS_HAVE_DX11)
+        add_test(NAME wb_hw_core2_ready_shaders_d3d11 COMMAND coregs_writeback_tests hw_core2_ready_shaders)
+        set_tests_properties(wb_hw_core2_ready_shaders_d3d11 PROPERTIES ENVIRONMENT "COREGS_HW_TEST_API=d3d11" SKIP_RETURN_CODE 77 TIMEOUT 300)
+    endif()
+    if(IRONGS_HAVE_DX12)
+        add_test(NAME wb_hw_core2_ready_shaders_d3d12 COMMAND coregs_writeback_tests hw_core2_ready_shaders)
+        set_tests_properties(wb_hw_core2_ready_shaders_d3d12 PROPERTIES ENVIRONMENT "COREGS_HW_TEST_API=d3d12" SKIP_RETURN_CODE 77 TIMEOUT 300)
+    endif()
+    if(IRONGS_HAVE_DX12)
+        add_test(NAME wb_hw_core2_dxil_pack COMMAND coregs_writeback_tests hw_core2_dxil_pack)
+        set_tests_properties(wb_hw_core2_dxil_pack PROPERTIES ENVIRONMENT "COREGS_HW_TEST_API=d3d12" SKIP_RETURN_CODE 77 TIMEOUT 300)
+    endif()
     if(IRONGS_HAVE_DX11)  # G5: IronDX11GS against IronVKGS
         foreach(quarters IN ITEMS 4 5 6 7 8 12)  # the scale in quarters
             add_test(NAME wb_hw_core2_dx11_equals_vulkan_${quarters} COMMAND coregs_writeback_tests hw_core2_dx11_equals_vulkan ${quarters})

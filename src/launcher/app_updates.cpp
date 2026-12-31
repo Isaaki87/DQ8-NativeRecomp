@@ -88,7 +88,7 @@ void App::credits() {
     p.fill = [this](Page &q) {
         q.title = tr(Text::m_credits), q.lines.clear();
         q.body = {"DQ8 Native Recomp " + std::string(kVersion), tr(Text::k_project), "", tr(Text::k_game), "© ARMOR PROJECT / BIRD STUDIO / LEVEL-5 / SQUARE ENIX", "", tr(Text::k_tools),
-                  "ps2rt · PS2 Web Recomp, Samir Nuri (MIT) · IronGS Core · CoreGS, GT4Recomp (Apache 2.0) · Play! (BSD) · AMD FSR 1 (MIT) · stb_image · xxHash (BSD) · Charis SIL (SIL OFL 1.1) · LLVM (Apache 2.0) · ONNX Runtime (MIT) · DirectML (Microsoft) · AnimeSR (Apache 2.0) · RIFE (MIT)", tr(Text::k_licenses)};
+                  "ps2rt · PS2 Web Recomp, Samir Nuri (MIT) · IronGS Core · CoreGS, GT4Recomp (Apache 2.0) · Play! (BSD) · AMD FSR 1 (MIT) · stb_image · xxHash (BSD) · Charis SIL (SIL OFL 1.1) · LLVM (Apache 2.0) · ONNX Runtime (MIT) · DirectML (Microsoft) · DirectX Shader Compiler (Microsoft) · AnimeSR (Apache 2.0) · RIFE (MIT)", tr(Text::k_licenses)};
         Item legal(tr(Text::l_info)), close(tr(Text::close));
         legal.go = [this] { legal_info(); }, close.go = [this] { pop(); };
         q.items = {legal, close}, q.cursor = std::max(q.cursor, 0);

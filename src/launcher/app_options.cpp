@@ -138,6 +138,13 @@ void App::options_controls() {
         else pad.help = tr(Text::c_keys);
         q.items.push_back(pad);
         q.items.push_back(choice(Text::c_icons, Text::c_icons_help, {tr(Text::automatic), "Xbox", "PlayStation", "Nintendo", tr(Text::c_keyboard)}, static_cast<int>(settings_.icons), [this](int v) { change([&] { settings_.icons = static_cast<IconChoice>(v); }); }));
+        const auto camera = [&](Text label, Text help, bool Settings::*axis) {
+            q.items.push_back(choice(label, help, {tr(Text::no), tr(Text::yes)}, settings_.*axis, [this, axis](int v) {
+                change([&] { settings_.*axis = v, settings_.camera_chosen = true; });
+                if (control_) control_->camera = this->camera();
+            }));
+        };
+        camera(Text::c_camera_x, Text::c_camera_x_help, &Settings::camera_x), camera(Text::c_camera_y, Text::c_camera_y_help, &Settings::camera_y);
         q.items.push_back(choice(Text::c_vibration, Text::c_vibration_help, {on_off(false), on_off(true)}, settings_.vibration, [this](int v) { change([&] { settings_.vibration = v; }); }));
         q.items.push_back(choice(Text::c_start, Text::c_start_help, {tr(Text::c_start_pause), tr(Text::c_start_classic)}, settings_.classic_start, [this](int v) { change([&] { settings_.classic_start = v; }); }));
     };
@@ -156,7 +163,8 @@ void App::options_system() {
         link.go = [this] { shortcuts(); };
         reset.go = [this] {
             ask(tr(Text::y_reset), {tr(Text::y_reset_ask)}, tr(Text::yes), [this] {
-                change([&] { Settings s; s.iso = settings_.iso, s.releases = settings_.releases, s.welcomed = settings_.welcomed, s.legal = settings_.legal, settings_ = s, apply_language(), apply_display(); });
+                change([&] { Settings s; s.iso = settings_.iso, s.releases = settings_.releases, s.welcomed = settings_.welcomed, s.legal = settings_.legal, s.camera_chosen = true, settings_ = s, apply_language(), apply_display(); });
+                if (control_) control_->camera = camera();
             }, tr(Text::no));
         };
         Item news(tr(Text::y_updates));

@@ -1,16 +1,64 @@
 # Changelog / Cambios
 
-## Unreleased / Sin publicar
+## 0.0.2 — experimental (pre-release, 2026-12-31)
 
 **English**
 
-- Support for [RecompLauncher](https://recomplauncher.com): `recomplauncher.json`, `preparar` to recompile without a window, and `--jugar`, `--iso` to go straight to the game. While RecompLauncher runs the program, it never looks for updates itself.
-- Fixed: in a folder whose name has accents or ñ, the shader cache was written to another folder beside it.
+*Confirmed improvements, tested on Windows 11 with an RTX 4080 SUPER*
+
+- Picture: the sun is drawn properly and hidden by what stands in front of it. Shadows, blur and leaves no longer show stripes, halos or flicker. This was wrong in 0.0.1.
+- Graphics settings change while you play: backend, internal resolution, scaler, VSync, HD text, mode and picture limit. Your adventure goes on from the same instant. If they do not work on your computer, the previous ones come back.
+- Camera: horizontal and vertical inversion, separate and off by default, also in third person. The original game only offers it in first person.
+- Shaders are prepared before playing, with progress and the option to start right away. Fewer stutters afterwards.
+- Enhanced Mode: more real pictures where the sun or shadows are on screen, with the same game and sound.
+- Direct3D 12 uses specialised shaders. Those known come already compiled; Microsoft's DirectX Shader Compiler is included for the rest.
+- Support for [RecompLauncher](https://recomplauncher.com): `recomplauncher.json`, `preparar`, `--jugar` and `--iso`. Not tried in the application itself.
+- Updating keeps the themes you have added, besides saves, settings, cutscenes, logo and map.
+- Fixed: the keyboard help had two keys swapped, and the shader cache went to another folder when the path had accents or ñ.
+
+*Known limitations*
+
+- After updating, the adventure has to be recompiled once from your disc. Church saves and quick saves are kept.
+- The first time with a new backend or internal resolution, preparing the shaders can take a couple of minutes.
+- Not checked with this version: AMD graphics, handhelds, a freshly installed Windows and a physical controller for the camera inversion.
+- Only the first hours of the game have been tested. Distant areas, dungeons, large spells, shops and the casino have not.
+- A reddish edge on the hero's hair, probably part of the original texture.
+- The moon has not been seen in the scenes tested. It is not known whether it should appear in them.
+
+*Postponed*
+
+- Internal resolution x3 and steps between x1 and x2: they work in the engine, but only from the command line for now.
+- New scaler, antialiasing and sharpness, more cutscene information, folders in English and full validation with RecompLauncher.
+- 60 pictures at 1080p and x2 on handhelds with 17 W or less.
 
 **Español**
 
-- Compatible con [RecompLauncher](https://recomplauncher.com): `recomplauncher.json`, `preparar` para recompilar sin ventana, y `--jugar`, `--iso` para ir directo al juego. Mientras lo ejecuta RecompLauncher, el programa no busca actualizaciones por su cuenta.
-- Corregido: en una carpeta con acentos o ñ en el nombre, la caché de shaders se escribía en otra carpeta de al lado.
+*Mejoras confirmadas, probadas en Windows 11 con una RTX 4080 SUPER*
+
+- Imagen: el sol se dibuja bien y lo tapa lo que tiene delante. Las sombras, el desenfoque y las hojas ya no muestran rayas, halos ni parpadeos. En la 0.0.1 se veían mal.
+- Los ajustes gráficos cambian mientras juegas: motor gráfico, resolución interna, escalador, VSync, textos HD, modo y límite de imágenes. La aventura sigue en el mismo instante. Si no funcionan en tu equipo, vuelven los anteriores.
+- Cámara: inversión horizontal y vertical, por separado y apagadas por defecto, también en tercera persona. El juego original solo la ofrece en primera.
+- Los sombreadores se preparan antes de jugar, con su progreso y la opción de empezar ya. Después hay menos tirones.
+- Modo mejorado: más imágenes reales cuando hay sol o sombras en pantalla, con la misma partida y el mismo sonido.
+- Direct3D 12 usa sombreadores especializados. Los conocidos vienen compilados; para los demás se incluye el DirectX Shader Compiler de Microsoft.
+- Compatible con [RecompLauncher](https://recomplauncher.com): `recomplauncher.json`, `preparar`, `--jugar` y `--iso`. Sin probar en la propia aplicación.
+- Actualizar conserva los temas que hayas añadido, además de partidas, ajustes, cinemáticas, logotipo y mapa.
+- Corregido: la ayuda del teclado tenía dos teclas cambiadas, y la caché de sombreadores acababa en otra carpeta si la ruta llevaba acentos o ñ.
+
+*Limitaciones conocidas*
+
+- Al actualizar hay que recompilar la aventura una vez desde tu disco. Las partidas de iglesia y los guardados rápidos se conservan.
+- La primera vez con otro motor gráfico u otra resolución interna, preparar los sombreadores puede tardar un par de minutos.
+- Sin comprobar con esta versión: gráficas AMD, consolas portátiles, un Windows recién instalado y un mando físico con la cámara invertida.
+- Solo se han probado las primeras horas de juego. Faltan zonas lejanas, mazmorras, magias grandes, tiendas y el casino.
+- Un borde rojizo en el pelo del héroe, probablemente propio de la textura original.
+- La luna no se ha visto en las escenas probadas. No se sabe si debería aparecer en ellas.
+
+*Aplazado*
+
+- Resolución interna x3 y pasos entre x1 y x2: funcionan en el motor, pero de momento solo por línea de órdenes.
+- Escalador nuevo, suavizado y nitidez, más información de las cinemáticas, carpetas en inglés y validación completa con RecompLauncher.
+- 60 imágenes a 1080p y x2 en consolas portátiles con 17 W o menos.
 
 ## 0.0.1 — experimental
 

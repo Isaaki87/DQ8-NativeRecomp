@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 DQ8 Native Recomp contributors
+#include "util/sleep.hpp"
 #include "gfx/gs_host.hpp"
 #include "clock/relojes.hpp"
 #include "gfx/window.hpp"
@@ -19,6 +20,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <set>
 #include <stdexcept>
 
 namespace alchemy::gfx {
@@ -31,12 +33,17 @@ void add(std::atomic<double> &to, double v) { to.store(to.load(std::memory_order
 constexpr clock::Rate kDisplay{60, 1};  // salida a 60 Hz; la simulación sigue en 50 campos
 constexpr char kStateMagic[8] = {'A', 'L', 'C', 'G', 'S', '0', '0', '1'};
 
-void setting(const char *name, const std::string &value) {  // lo que ya esté en el entorno manda: es para diagnóstico
+// Lo que ya esté en el entorno manda: es para diagnóstico. Lo que puso otro anfitrión de este proceso, no: los ajustes pueden cambiar en marcha.
+// Vacío, se quita. Solo la llama el hilo que abre los gráficos.
+void setting(const char *name, const std::string &value) {
+    static std::set<std::string> ours;
+    if (std::getenv(name) && !ours.contains(name)) return;
+    ours.insert(name);
 #ifdef _WIN32
     // En Unicode: IronGS lee así las rutas, y una carpeta con ñ acabaría en otra de nombre estropeado.
-    if (!std::getenv(name)) _wputenv_s(util::from_utf8(name).c_str(), util::from_utf8(value).c_str());
+    _wputenv_s(util::from_utf8(name).c_str(), util::from_utf8(value).c_str());
 #else
-    setenv(name, value.c_str(), 0);
+    value.empty() ? unsetenv(name) : setenv(name, value.c_str(), 1);
 #endif
 }
 }
@@ -46,19 +53,26 @@ GsHost::~GsHost() { stop(); }
 
 bool GsHost::start(std::string &error) {
     if (const char *v = std::getenv("ALCHEMY_PRUEBA_FALLO_GPU")) fail_at_ = std::strtoull(v, nullptr, 10);
+    // Pruebas del cambio en marcha: una API que no arranca, o ninguna después de la primera vez.
+    if (const std::string v = std::getenv("ALCHEMY_PRUEBA_SIN_API") ? std::getenv("ALCHEMY_PRUEBA_SIN_API") : ""; !v.empty()) {
+        static int started = 0;
+        const auto name = options_.api == launch::GpuApi::vulkan ? "vulkan" : options_.api == launch::GpuApi::d3d12 ? "d3d12" : options_.api == launch::GpuApi::d3d11 ? "d3d11" : "auto";
+        if (v == name || (v == "todas" && started++)) return error = "prueba: no arranca", false;
+    }
     setting("COREGS_HW_CORE", "2");
     // Certificado en M1b: las texturas que caen sobre bufferes dibujados se mezclan en la GPU, sin bajar los bufferes.
     setting("COREGS_CORE2_WHOLE_BLOCK_WRITES", "1");
     using launch::Filter;
     setting("COREGS_CORE2_PRESENT_FILTER", options_.filter == Filter::bilinear ? "bilinear" : options_.filter == Filter::lanczos ? "lanczos" : "fsr1");
-    if (options_.api != launch::GpuApi::automatic) setting("COREGS_HW_API", options_.api == launch::GpuApi::vulkan ? "vulkan" : options_.api == launch::GpuApi::d3d12 ? "d3d12" : "d3d11");
-    if (!options_.vsync) setting("COREGS_PRESENT_MODE", "immediate");
-    if (!options_.adapter.empty()) setting("COREGS_HW_ADAPTER", options_.adapter);
+    setting("COREGS_HW_API", options_.api == launch::GpuApi::automatic ? "" : options_.api == launch::GpuApi::vulkan ? "vulkan" : options_.api == launch::GpuApi::d3d12 ? "d3d12" : "d3d11");
+    setting("COREGS_PRESENT_MODE", options_.vsync ? "" : "immediate");
+    setting("COREGS_HW_ADAPTER", options_.adapter);
     if (!options_.shader_cache.empty()) {
         std::error_code ec;
         std::filesystem::create_directories(options_.shader_cache, ec);
         if (!ec) setting("COREGS_HW_SHADER_CACHE", util::to_utf8(options_.shader_cache));
     }
+    if (skip_) setting("COREGS_HW_SHADER_PREPARE", "session");
     if (options_.threads > 1) ps2::start_render_thread();
     if (options_.threads > 2) ps2::start_vu_thread();
     if (options_.threads < 2) {  // todo en el hilo que emula: solo para comparar
@@ -88,9 +102,18 @@ bool GsHost::open(std::string &error) {
     try {
         o = coregs::parse_options([](const char *name) -> const char * { return std::getenv(name); });
     } catch (const std::exception &e) { return error = e.what(), false; }
-    const std::uint32_t quarters = std::clamp<std::uint32_t>(options_.scale_quarters, 4, 8);  // x1 a x2, tope del diseño
+    const std::uint32_t quarters = std::clamp<std::uint32_t>(options_.scale_quarters, 4, 12);  // de x1 a x3 (D57)
     o.scale = (quarters + 3) / 4, o.scale_quarters = quarters % 4 ? quarters : 0;
     o.gpu_timing = true;
+    if (skip_) {  // la primera sesión de una instalación también sabe qué preparar
+        static constexpr std::uint32_t known[] = {
+#include "estados_graficos.inc"
+        };
+        static_assert(std::size(known) % coregs::GameProfile::kShaderVariantWords == 0);
+        coregs::GameProfile p = renderer_->profile();
+        p.known_shader_variants = known, p.known_shader_variant_words = std::size(known);
+        renderer_->set_profile(p);
+    }
     if (!renderer_->init(o, error)) return false;
     api_ = renderer_->device_report().api, device_ = renderer_->device_report().device_name;
     if (window_) {
@@ -99,6 +122,8 @@ bool GsHost::open(std::string &error) {
         shown_wide_ = wide_.load();
         renderer_->set_display_aspect(true, shown_wide_ ? 1777778u : 1333333u);
     }
+    // Que no se puedan preparar no impide jugar: el motor los hace sobre la marcha.
+    if (std::string why; skip_ && !renderer_->ready_shaders(progress_, *skip_, why)) std::fprintf(stderr, "[shaders] sin preparar: %s\n", why.c_str());
     return true;
 }
 
@@ -143,17 +168,25 @@ void GsHost::render_loop() {
         const std::uint64_t now = nanos(), next = display.next();
         if (next <= now) {
             display.take(now);
-            if (own_clock) show();
+            if (own_clock || (window_ && !later_ && repeat_.load(std::memory_order_relaxed))) show();
+            continue;
+        }
+        if (later_ && now >= later_ns_) {
+            show_later();
             continue;
         }
         if (wanted_.load()) take();
-        const double budget = static_cast<double>(next - now) / 1e6;
+        const std::uint64_t until = later_ ? std::min(next, later_ns_) : next;
+        const double budget = static_cast<double>(until - now) / 1e6;
         const auto t = Steady::now();
         const auto r = ps2::render_pending(false, nullptr, nullptr, std::min(budget, 4.0));
         if (r != ps2::Rendered::idle) add(gs_ms_, since(t));
         else {
             add(gs_ms_, since(t));
-            if (!stop_.load()) ps2::wait_render_work(std::max(1, static_cast<int>(budget)));
+            if (stop_.load()) continue;
+            // Cerca del instante de una imagen se espera con reloj fino: la espera por trabajo solo entiende de milisegundos.
+            if (later_ && budget < 3) util::sleep_until_ns(std::min(until, now + 200'000));
+            else ps2::wait_render_work(std::max(1, static_cast<int>(budget) - (later_ ? 2 : 0)));
         }
     }
     if (window_) renderer_->detach_window();

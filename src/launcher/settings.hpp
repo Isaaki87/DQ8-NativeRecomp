@@ -33,6 +33,8 @@ struct Settings {
     bool on_battery = false;
     IconChoice icons = IconChoice::automatic;
     bool vibration = true;
+    bool camera_x = false, camera_y = false;  // invertidas
+    bool camera_chosen = false;        // mientras no, vale lo que traiga la partida: el juego ya tenía esta opción en su menú
     bool classic_start = false;
     bool show_fps = false;
     bool welcomed = false;             // ya se ha explicado cómo abrir la pausa

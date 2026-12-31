@@ -168,11 +168,11 @@ inline bool TriangleBasis(const Corner &a, const Corner &b, const Corner &c, Bas
 }
 
 // Linea: el parametro es la proyeccion del pixel sobre el segmento entre los dos pixeles extremos.
-inline Basis LineBasis(const Corner &a, const Corner &b) {
+inline Basis LineBasis(const Corner &a, const Corner &b, std::int32_t bias = 0) {  // bias: 8, el pixel mas cercano a cada extremo
     Basis out;
-    out.ax = a.x4 >> 4;
-    out.ay = a.y4 >> 4;
-    const std::int64_t dx = std::int64_t{b.x4 >> 4} - out.ax, dy = std::int64_t{b.y4 >> 4} - out.ay;
+    out.ax = (a.x4 + bias) >> 4;
+    out.ay = (a.y4 + bias) >> 4;
+    const std::int64_t dx = std::int64_t{(b.x4 + bias) >> 4} - out.ax, dy = std::int64_t{(b.y4 + bias) >> 4} - out.ay;
     const std::int64_t length = dx * dx + dy * dy;
     if (length != 0) {
         out.gx1 = static_cast<double>(dx) / static_cast<double>(length);

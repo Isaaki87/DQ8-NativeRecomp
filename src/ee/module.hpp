@@ -17,6 +17,6 @@ struct Module {
     const void **links;        // los rellena el programa, en el orden de enlaces.inc
     std::uint32_t link_count;
 };
-inline constexpr std::uint32_t kModuleFormat = 1;
+inline constexpr std::uint32_t kModuleFormat = 2;  // 2: el VU1 también va en la variante del procesador
 
 }

@@ -27,6 +27,17 @@ struct Keyboard {
 };
 
 // Vista del título a partir de una copia o de la RAM viva del EE (32 MB). Ningún método escribe.
+// ¿Va el juego a medir la profundidad donde está el sol o la luna en la escena que acaba de mandar? 0x2364D0 apunta en cada escena su sitio en
+// pantalla y, si cae dentro, 0x141D10 lee ahí el GS. Cuando la escena se manda solo está apuntado el de la anterior, así que se prevé con los dos
+// últimos. Se mira desde otro hilo y sin tocar nada: vale como aviso, no como dato. Se pregunta una vez por escena.
+class SkyRead {
+public:
+    bool coming(std::span<const std::uint8_t> ram);
+private:
+    std::int64_t x_ = 0, y_ = 0;
+    bool known_ = false;
+};
+
 class TitleView {
 public:
     explicit TitleView(std::span<const std::uint8_t> ram) : ram_(ram) {}

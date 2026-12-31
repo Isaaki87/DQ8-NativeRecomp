@@ -38,12 +38,15 @@ Licencia del proyecto: Apache-2.0 (`LICENSE`, `NOTICE`). Auditoría: `reports/AU
 | `external/ps2rt/runtime/include/ps2/{state,system}.hpp`, `src/system.cpp` | F3: secciones del estado con nombre; `Cpu::base`, auxiliar del traductor, se guarda a cero |
 | `external/ps2rt/runtime/include/ps2/gs_observer.hpp`, `src/gs/gs.cpp` | F3: `skip_primitives()`, solo para el laboratorio |
 | `tools/isa_gate.py` | F3: objetos en paralelo |
+| `external/ps2rt/recomp/vurecomp.cpp` | OOMPH F3: segunda traducción, rápida, con los indicadores resueltos y dos versiones por programa. La primera sale igual, byte a byte |
 | `external/irongs/src/pixel/hw_gs_exact.hpp`, `shaders/hw_exact.glsl` | F4: **propios, no son de IronGS.** Atributos enteros a x1 |
 | `external/irongs/src/cpuref/*`, `writeback/hw_gs_writeback.*`, `shaders/hw_pixel_uber.frag`, `hw_vertex.vert` y su `CMakeLists.txt` | F4: la referencia y el shader usan esos planos; realimentación por primitiva; ventana de dibujo ampliada para que no se recorten triángulos |
 | `external/irongs/src/core2/core2_renderer.*`, `core2_draw_rules.hpp`, `gs_device.hpp` | F4: destinos que comparten memoria, formatos de byte alto, destinos nuevos con su contenido real y bajadas en orden. Recorte de sprites sin filtro a más de x1 |
 | `external/irongs/src/core2/core2_gpu*.cpp`, `core2_api_counts.hpp` (propio) | F4: planos enteros en las tres API y contador de llamadas |
 | `external/irongs/src/frontend/*` | F4: no se captura a mitad de una subida; relleno de los registros a cero |
 | `external/irongs/src/writeback/tests/hw_writeback_tests.cpp` | F4: cuatro expectativas que exigían el resultado inexacto anterior, con el motivo escrito en cada una |
+| `external/irongs/src/hle/depth_hle.*` | OOMPH F3: **propio, no es de IronGS.** DepthHLE, `docs/DEPTHHLE.md` |
+| `external/irongs/include/coregs/coregs.h`, `src/hw_gs_backend.cpp`, `src/writeback/hw_gs_writeback.*`, `src/core2/core2_renderer.*` | OOMPH F3: `save_registers()`, los registros del GS sin tocar la gráfica |
 | `external/ps2rt/runtime/src/vu_micro.*`, `include/ps2/vu_ops.hpp`, `host/main.cpp` | F4: la función vacía que ocultaba el VU1 traducido pasa al anfitrión de ejemplo; recuento de programas |
 | `external/ps2rt/runtime/include/ps2/{gs_observer,system}.hpp`, `src/gs/gs.cpp`, `src/system.cpp` | F4: el observador puede dar la memoria del GS y su estado |
 
@@ -70,6 +73,13 @@ Licencia del proyecto: Apache-2.0 (`LICENSE`, `NOTICE`). Auditoría: `reports/AU
 | `external/irongs/include/coregs/overlay.h`, `src/core2/core2_held_sprites.hpp`, `core2_overlay_picture.hpp` | F9: **propios, no son de IronGS.** Rectángulos que el anfitrión reconoce, apartados y dibujados a la resolución de salida |
 | `external/irongs/include/coregs/coregs.h`, `src/hw_gs_backend.cpp`, `src/writeback/hw_gs_writeback.*`, `src/core2/core2_renderer.*` | F9: `set_sprite_overlay()` y su paso por el renderizador. Sin él, no se ejecuta nada nuevo |
 | `external/irongs/src/core2/gs_device.hpp`, `core2_gpu*.cpp` y `.hpp`, `src/shaders/core2_present_scale.comp` | F9: `OverlaySprites()`, el paso que los pone sobre la imagen ya ampliada, en las tres API |
+| `external/irongs/src/core2/core2_renderer.cpp`, `config/irongs_switches.def` | OOMPH F3: a escala, las copias 1:1 de 16 bits se leen sin filtrar (`BIT_COPY`) |
+| `external/irongs/src/core2/core2_renderer.cpp`, `src/writeback/tests/hw_writeback_tests.cpp`, `tests/CMakeLists.txt` | OOMPH F4: a escala, los sprites vacíos no deciden por su lote y los de un texel por píxel sin filtro leen el texel del GS. Prueba `hw_core2_unit_sprites` |
+| `external/irongs/src/core2/core2_state_list.hpp` (propio), `core2_variants.hpp`, `core2_gpu*.cpp` y `.hpp`, `gs_device.hpp`, `core2_renderer.*`, `writeback/hw_gs_writeback.*`, `hw_gs_backend.cpp`, `include/coregs/coregs.h`, y las pruebas | OOMPH F4: `ready_shaders()`, los sombreadores de una sesión antes de empezarla, y la lista de estados que sobrevive a un cambio de motor. Prueba `hw_core2_ready_shaders` |
+| `external/irongs/src/core2/core2_gpu.cpp`, `core2_gpu_dx11.cpp`, `core2_gpu_dx12.cpp`, `config/irongs_switches.def` | OOMPH F3: un lote de líneas va en una sola orden, ordenado por la gráfica (`ORDERED_LINES`) |
+| `external/irongs/src/shaders/core2_line_quad.hlsl` | OOMPH F3: grosor de la línea de D3D11 a escala (R28) |
+| `external/irongs/src/writeback/tests/hw_writeback_tests.cpp`, `tests/CMakeLists.txt` | OOMPH F3: líneas mezcladas en las tres API |
+| `external/irongs/src/core2/core2_dxil_pack.hpp` (nuevo), `core2_variants.hpp`, `core2_gpu_dx12.cpp/.hpp`, `config/irongs_switches.def`, y la prueba `hw_core2_dxil_pack` | OOMPH F4: sombreadores de D3D12 ya compilados con el producto (`COREGS_HW_DXIL_PACK`) |
 
 La tabla gaussiana y las reglas de la envolvente salen de la documentación **psx-spx** (`psx-spx.consoledev.net/soundprocessingunitspu`), leída el
 2026-12-26. Son datos del hardware de la SPU de PlayStation; no se ha mirado código de ningún emulador. Que la SPU2 las conserve es una hipótesis.

@@ -24,6 +24,7 @@ std::string register_native(launch::Simd wanted);
 // Programas VU1 traducidos. El runtime los reconoce por huella y contenido; los demás van al intérprete.
 bool vu1_available();
 const char *vu1_fingerprint();
-void register_vu1();
+// La misma variante que register_native.
+void register_vu1(launch::Simd wanted);
 
 }

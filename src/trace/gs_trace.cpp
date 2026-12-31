@@ -135,6 +135,15 @@ void GsTrace::save(std::vector<std::uint8_t> &out) {
 }
 void GsTrace::load(const std::vector<std::uint8_t> &data) {
     privileged_.clear();
+    std::uint64_t first = 0;
+    if (data.size() >= 8) std::memcpy(&first, data.data(), 8);
+    if (first < 0x12000000u || first > 0x12001FF8u) {  // un estado hecho con AlchemyGS: los registros, del runtime
+        const auto regs = ps2::gs::display_regs();
+        privileged_ = crt_registers(1, 3, 0);
+        for (const auto &[address, value] : {std::pair{0x12000000u, regs.pmode}, {kSmode2, regs.smode2}, {0x12000070u, regs.dispfb[0]}, {0x12000080u, regs.display[0]}, {0x12000090u, regs.dispfb[1]}, {0x120000A0u, regs.display[1]}})
+            privileged_[address] = value;
+        return;
+    }
     for (std::size_t at = 0; at + 16 <= data.size(); at += 16) {
         std::uint64_t pair[2];
         std::memcpy(pair, &data[at], 16);

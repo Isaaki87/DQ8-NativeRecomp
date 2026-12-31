@@ -2109,6 +2109,10 @@ bool Renderer::prepare_shaders(const std::function<void(std::size_t, std::size_t
   return impl_->renderer->PrepareCore2Shaders(progress, error);
 }
 
+bool Renderer::ready_shaders(const std::function<void(std::size_t, std::size_t)> &progress, const std::atomic<bool> &stop, std::string &error) {
+  return impl_->renderer->ReadyCore2Shaders(progress, stop, error);
+}
+
 bool Renderer::gif_transfer(int path, const std::uint8_t *bytes, std::size_t byte_count) {
   if (path < 1 || path > 3) return false;
   impl_->stats.gif_bytes += byte_count;
@@ -2156,6 +2160,12 @@ std::vector<std::uint8_t> Renderer::save_state() {
   const std::size_t at = out.size();
   out.resize(at + 0x100);  // PMODE .. BGCOLOR
   std::memcpy(out.data() + at, &impl_->privileged[0], 0x100);
+  return out;
+}
+
+std::vector<std::uint8_t> Renderer::save_registers() const {
+  std::vector<std::uint8_t> out;
+  if (impl_->renderer) impl_->renderer->SaveRegisters(out);
   return out;
 }
 

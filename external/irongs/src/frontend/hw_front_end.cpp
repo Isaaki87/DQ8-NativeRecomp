@@ -750,7 +750,7 @@ bool FrontEnd::ShouldDraw(const Candidate& candidate, PrimType type, uint32_t co
         const int32_t py = (candidate.vertices[0].y4 + 8) >> 4;
         raw = PixelRect{px, py, px, py};
     } else if (cls == PrimClass::Line) {
-        raw = PixelRect{minX >> 4, minY >> 4, maxX >> 4, maxY >> 4};
+        raw = PixelRect{minX >> 4, minY >> 4, (maxX + 8) >> 4, (maxY + 8) >> 4};  // el pixel de cada extremo es el mas cercano (cpuref::LineBias)
     } else {
         // Coverage box (chapter 02.3): first and last pixel centres inside the box.
         const int32_t coverX0 = (minX + 15) & ~15;

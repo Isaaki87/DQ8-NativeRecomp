@@ -501,6 +501,43 @@ ivec4 sample_texture_fractional(int q) {
             fetch_texel_scaled(x0, y1, q) * ((16 - f.x) * f.y) + fetch_texel_scaled(x1, y1, q) * (f.x * f.y)) >> 8;
 }
 
+// DQ8 Native Recomp (2026-12-30): bits 23 y 24 juntos: el destino se lee a escala, pero mezclando los mismos vecinos que el GS, a un texel
+// nativo de distancia y con los pesos del pixel nativo. Es lo que da su fuerza a los efectos que se alimentan de la imagen anterior.
+bool g_footprint = false;
+vec2 g_uv_native = vec2(0.0);  // coordenada (1/16 de texel) en la muestra del pixel nativo
+vec2 g_uv_inside = vec2(0.0);  // lo que se aparta de ella este pixel, en texeles
+ivec4 sample_texture_footprint(int s) {
+    const ivec2 at = ivec2(floor(clamp(g_uv_native, vec2(-1.0e6), vec2(1.0e6)) + vec2(1.0 / 64.0))) - ivec2(8);
+    const ivec2 weight = at & 15;
+    const float scale = SPEC_FRACTIONAL != 0u ? float(SPEC_FRACTIONAL) * 0.25 : float(s);
+    vec4 sum = vec4(0.0);
+    for (int tap = 0; tap < 4; ++tap) {
+        const ivec2 side = ivec2(tap & 1, tap >> 1);
+        const ivec2 share = ivec2(side.x != 0 ? weight.x : 16 - weight.x, side.y != 0 ? weight.y : 16 - weight.y);
+        if (share.x == 0 || share.y == 0) continue;
+        const vec2 fine = (vec2((at >> 4) + side) + 0.5 + g_uv_inside) * scale - 0.5;
+        const ivec2 low = ivec2(floor(fine + vec2(1.0 / 32.0)));  // sin sesgo: lo que se quitara aqui se sumaria en cada vuelta
+        const vec2 part = mix(fine - vec2(low), vec2(0.0), lessThan(fine - vec2(low), vec2(1.0 / 32.0)));
+        for (int near = 0; near < 4; ++near) {
+            const ivec2 step = ivec2(near & 1, near >> 1);
+            const float w = (step.x != 0 ? part.x : 1.0 - part.x) * (step.y != 0 ? part.y : 1.0 - part.y);
+            if (w <= 0.0) continue;
+            const ivec2 t = low + step;
+            ivec4 texel;
+            if (SPEC_FRACTIONAL != 0u) {
+                const int q = int(SPEC_FRACTIONAL);
+                texel = fetch_texel_scaled(wrap_fractional(t.x, q, state.tex_log2_w, ST_WRAP_S, state.wrap_min_s, state.wrap_max_s),
+                                           wrap_fractional(t.y, q, state.tex_log2_h, ST_WRAP_T, state.wrap_min_t, state.wrap_max_t), q);
+            } else {
+                texel = fetch_texel_scaled(wrap_scaled(t.x, s, state.tex_log2_w, ST_WRAP_S, state.wrap_min_s, state.wrap_max_s),
+                                           wrap_scaled(t.y, s, state.tex_log2_h, ST_WRAP_T, state.wrap_min_t, state.wrap_max_t), s);
+            }
+            sum += vec4(texel) * (w * float(share.x * share.y) / 256.0);
+        }
+    }
+    return ivec4(floor(sum + vec4(1.0 / 64.0)));  // trunca, como el GS
+}
+
 // Per-sprite UV clamp: a tap of an edge sub-pixel at scale beyond the texels the GS weights for this sprite
 // repeats the sprite's own edge texel, as the native pixel does (the GS's taps are inside the range: unchanged).
 bool g_uv_clamp = false;
@@ -592,6 +629,7 @@ ivec4 sample_replaced(int uvs, int uvt) {
 // The texture function's colour for the fragment colour `frag` at texel coordinate (uvs, uvt) (12.4 units).
 ivec4 textured_colour(int uvs, int uvt, ivec4 frag) {
     ivec4 texel = (PUSH_WORD & 0x00400000u) != 0u ? sample_replaced(uvs, uvt) : g_mip ? sample_mipmapped(uvs, uvt, in_q)
+                  : g_footprint ? sample_texture_footprint(int(max(g_tex_scale & 0xFFFFu, 1u)))
                   : SPEC_FRACTIONAL != 0u && (g_tex_scale & 0x00040000u) != 0u ? sample_texture_fractional(int(SPEC_FRACTIONAL))
                   : (g_tex_scale > 1u || g_texture_from_target) ? sample_texture_scaled(uvs, uvt, int(max(g_tex_scale, 1u)))
                                                                  : sample_texture(uvs, uvt);
@@ -627,7 +665,8 @@ void main() {
     // Per-sprite UV clamp: bit 19 = per-sprite texel clamp
     g_uv_clamp = (PUSH_WORD & 0x00080000u) != 0u;  // bits 27/26/25: COREGS_HW_SCALED_DIAG=noalpha/notex/noz (diagnostic)
     g_texture_from_target = (PUSH_WORD & 0x01000000u) != 0u;
-    g_mip = (PUSH_WORD & 0x00800000u) != 0u;
+    g_mip = (PUSH_WORD & 0x01800000u) == 0x00800000u;
+    g_footprint = (PUSH_WORD & 0x01800000u) == 0x01800000u;
     if (g_mip) {
         uint info = state.tex_origin_x;
         g_mip_mxl = info & 7u;
@@ -699,6 +738,15 @@ void main() {
     if (SPEC_EARLY_Z == 3u && (imageLoad(hw_frame, pixel).x >> 24) == 0u) discard;
 #endif
     if (ST_TEX_ON != 0u) {
+        if (g_footprint) {
+            const vec2 uv = ST_TEX_FST != 0u ? ((PUSH_WORD & 0x00010000u) != 0u ? in_st : in_uv)
+                                             : in_st / (in_q == 0.0 ? 1.0 : in_q) * vec2(float(1u << state.tex_log2_w), float(1u << state.tex_log2_h)) * 16.0;
+            const vec2 at = floor(gl_FragCoord.xy / pc.scale + vec2(1.0 / 64.0));
+            const vec2 move = (at + vec2(0.5 + 1.0 / 320.0)) * pc.scale - vec2(1.0 / 320.0) - gl_FragCoord.xy;
+            const vec2 there = dFdx(uv) * move.x + dFdy(uv) * move.y;
+            g_uv_native = uv + there;
+            g_uv_inside = there * (-1.0 / 16.0);
+        }
 #if HWR_EXACT
         if (SPEC_EXACT != 0u) {
             const ivec2 texel = exact_texel(planes, from_anchor, ST_TEX_FST != 0u);
@@ -718,8 +766,10 @@ void main() {
             uvs = to_texel_104(uv.x);
             uvt = to_texel_104(uv.y);
 #else
-            uvs = to_texel_104(in_uv.x);
-            uvt = to_texel_104(in_uv.y);
+            // DQ8 Native Recomp (2026-12-30): bit 16 tambien a escala entera (AlignScaledSprites).
+            const vec2 uv = SPEC_FRACTIONAL == 0u && (PUSH_WORD & 0x00010000u) != 0u ? max(in_st + vec2(1.0 / 64.0), vec2(0.0)) : in_uv;
+            uvs = to_texel_104(uv.x);
+            uvt = to_texel_104(uv.y);
 #endif
             if (SPEC_FRACTIONAL != 0u) g_uv_exact = (PUSH_WORD & 0x00010000u) != 0u ? max(in_st, vec2(0.0)) : in_uv;
             // G3: an unfiltered sprite at a fractional scale (AlignScaledSprites): S/T carry its exact U/V, moved here to

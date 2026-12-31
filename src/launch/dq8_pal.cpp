@@ -2,7 +2,9 @@
 // Copyright (c) 2026 DQ8 Native Recomp contributors
 #include "launch/dq8_pal.hpp"
 
+#include <cstdlib>
 #include <cstring>
+#include <utility>
 
 namespace alchemy::launch::dq8_pal {
 namespace {
@@ -16,6 +18,10 @@ constexpr std::uint32_t kStateOpen = 4;
 // Dentro del teclado
 constexpr std::uint32_t kLimit = 0x12, kText = 0x14, kCount = 0x56, kX = 0x80, kY = 0x84;
 
+// El dibujado: su raíz, y en ella el búfer y las cuatro peticiones de medir la profundidad (pedida, x, y, medida)
+constexpr std::uint32_t kRenderer = 0x3E0298, kDrawBuffer = 0x270, kDepthAsked = 0x3CC0;
+constexpr std::int64_t kEdge = 4, kSlack = 8, kJump = 160;  // píxeles: lo que el juego deja al borde, la holgura de la previsión y lo que ya es un cambio de plano
+
 constexpr std::uint8_t kRows[8][16] = {
     {'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O'},
     {'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', ' ', '-', '?', '!'},
@@ -26,6 +32,23 @@ constexpr std::uint8_t kRows[8][16] = {
     {0xE0, 0xE1, 0xE2, 0xE4, 0xE7, 0xE8, 0xE9, 0xEA, 0xEB, 0xEC, 0xED, 0xEE, 0xEF, 0xF1, 0xF2},
     {0xF3, 0xF4, 0xF6, 0xF9, 0xFA, 0xFB, 0xFC, 0xDF}};
 
+}
+
+bool SkyRead::coming(std::span<const std::uint8_t> ram) {
+    const auto word = [&](std::uint32_t at) {
+        std::uint32_t v = 0;
+        if (at + std::uint64_t{4} <= ram.size()) std::memcpy(&v, &ram[at], 4);
+        return static_cast<std::int32_t>(v);
+    };
+    const auto root = static_cast<std::uint32_t>(word(kRenderer)), buffer = root ? static_cast<std::uint32_t>(word(root + kDrawBuffer)) : 0;
+    if (!buffer || !word(root + kDepthAsked)) return known_ = false;
+    const std::int64_t x = word(root + kDepthAsked + 4), y = word(root + kDepthAsked + 8), dx = x - x_, dy = y - y_;
+    const bool before = std::exchange(known_, true);
+    x_ = x, y_ = y;
+    // Sin moverse no va a entrar; y de un salto no se deduce nada: es otro plano.
+    if (!before || (!dx && !dy) || std::abs(dx) > kJump || std::abs(dy) > kJump) return false;
+    const auto inside = [](std::int64_t v, std::int64_t size) { return v >= kEdge - kSlack && v <= size - kEdge + kSlack; };
+    return inside(x + dx, word(buffer + 4)) && inside(y + dy, word(buffer + 8));
 }
 
 std::uint8_t TitleView::u8(std::uint32_t at) const { return at < ram_.size() ? ram_[at] : 0; }

@@ -4,7 +4,8 @@
 // G5: a line as the rectangle one output pixel wide that Vulkan's strictLines and Direct3D 12's narrow quadrilateral lines draw.
 // Direct3D 11 has only Bresenham lines and wide ones of its own. The vertices are those of hw_vertex.vert.
 cbuffer VertexPush : register(b1) {
-  float2 viewport;
+  float2 target_size;
+  float scale;
 };
 
 struct Vertex {
@@ -21,6 +22,9 @@ struct Vertex {
 
 [maxvertexcount(4)]
 void main(line Vertex ends[2], inout TriangleStream<Vertex> corners) {
+  // DQ8 Native Recomp (2026-12-29, R28): the draws go through a viewport of 4096 native pixels a side (hw_vertex.vert), not the target's
+  // size: with the target's, a line came out up to eight pixels wide.
+  const float2 viewport = float2(4096.0, 4096.0) * scale;
   const float2 along = (ends[1].position.xy - ends[0].position.xy) * viewport;  // twice the length in pixels: only its direction counts
   const float size = length(along);
   if (size == 0.0) return;

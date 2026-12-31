@@ -29,6 +29,7 @@
 
 #include "../config/irongs_config.hpp"
 #include "core2_draw_rules.hpp"
+#include "core2_state_list.hpp"
 #include "gs_device.hpp"
 
 namespace coregs::core2 {
@@ -62,7 +63,8 @@ public:
     return text && std::strcmp(text, "sync") == 0 ? Mode::sync : Mode::async;
   }();
   std::uint64_t set_hash = 0;  // of the shaders the variants come from
-  std::atomic<std::uint64_t> from_disk{0}, compiled{0};
+  std::atomic<std::uint64_t> from_disk{0}, compiled{0}, from_pack{0};
+  std::function<bool(std::uint64_t, std::vector<std::uint8_t> &)> packed;  // DQ8 Native Recomp: code the product brings, not kept again on the disk
 
   static std::uint64_t hash_bytes(std::uint64_t h, const void *data, std::size_t size) {
     const auto *bytes = static_cast<const std::uint8_t *>(data);
@@ -104,11 +106,16 @@ public:
   // The compiled code that `key` names: from the disk, else compiled now (and kept). Any thread.
   template <typename Compile>
   bool code(std::uint64_t key, std::vector<std::uint8_t> &out, Compile &&compile) {
+    if (packed && packed(key, out)) return from_pack.fetch_add(1), true;
     std::filesystem::path path;
     if (!folder_.empty()) {
       char name[40];
       std::snprintf(name, sizeof name, "%016llx.%s", static_cast<unsigned long long>(key), names_.extension);
       path = folder_ / name;
+      {
+        std::lock_guard<std::mutex> lock(mutex_);
+        used_.insert(name);
+      }
       const std::vector<std::uint8_t> file = read_whole_file(path);
       CodeHeader header;
       if (file.size() > sizeof header) {
@@ -249,6 +256,82 @@ public:
     return true;
   }
 
+  // GsDevice::ReadyShaders, on the GS thread and before the first draw. Code whose shader is no longer in the engine is deleted.
+  bool ready(const std::vector<std::uint32_t> &listed, const ShaderProgress &progress, const std::atomic<bool> &stop, Core2GpuStats &stats, std::string &error) {
+    if (folder_.empty() || mode != Mode::async) {
+      error = "no shader cache to prepare (COREGS_HW_SHADER_CACHE, and a run-time shader compiler)";
+      return false;
+    }
+    std::vector<SpecKey> keys;
+    const auto add = [&](const SpecKey &key) {
+      if (seen_.size() < kMaxPipelines && allowed(key) && seen_.insert(key).second) keys.push_back(key);
+    };
+    for (const SpecKey &key : stored()) add(key);
+    constexpr std::size_t kKeyWords = std::tuple_size_v<SpecKey>;
+    for (std::size_t i = 0; i + kKeyWords <= listed.size(); i += kKeyWords) {
+      SpecKey key;
+      std::memcpy(key.data(), listed.data() + i, sizeof key);
+      add(key);
+    }
+    for (const SpecKey &key : states_of_every_api(folder_.parent_path())) add(key);
+    const auto start = std::chrono::steady_clock::now();
+    const std::uint64_t compiledBefore = compiled.load(), readBefore = from_disk.load(), packBefore = from_pack.load();
+    if (!keys.empty()) progress(0, keys.size());
+    std::atomic<std::size_t> next{0}, done{0};
+    const unsigned hardware = std::thread::hardware_concurrency(), count = hardware > 1u ? hardware - 1u : 1u;
+    std::vector<std::thread> workers;
+    for (unsigned i = 0; i < count; ++i) {
+      workers.emplace_back([&] {
+        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+        while (!stop.load()) {
+          const std::size_t index = next.fetch_add(1);
+          if (index >= keys.size()) return;
+          std::string compileError;
+          const auto from = std::chrono::steady_clock::now();
+          const Pipeline pipeline = make(keys[index], compileError);
+          const auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - from);
+          {
+            std::lock_guard<std::mutex> lock(mutex_);
+            note_compile(static_cast<std::uint64_t>(ns.count()));
+            if (pipeline) done_.push_back({keys[index], pipeline}), all_.push_back(pipeline);
+            else if (failures_++ == 0) report_failure(compileError);
+          }
+          done.fetch_add(1);
+        }
+      });
+    }
+    for (std::size_t reported = 0; done.load() < keys.size() && !stop.load();) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(20));
+      if (const std::size_t now = done.load(); now != reported && now < keys.size()) progress(reported = now, keys.size());
+    }
+    for (std::thread &worker : workers) worker.join();
+    const std::size_t taken = std::min(next.load(), keys.size());
+    std::size_t deleted = 0;
+    if (taken == keys.size() && listSet_ != set_hash) {
+      std::error_code ignored;
+      for (const auto &file : std::filesystem::directory_iterator(folder_, ignored)) {
+        const std::string name = file.path().filename().string();
+        if (name.ends_with(std::string(".") + names_.extension) && !used_.count(name)) deleted += std::filesystem::remove(file.path(), ignored);
+      }
+      listSet_ = set_hash;
+    }
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      known_ = keys;
+      knownChanged_ = true;
+      queue_.insert(queue_.end(), keys.begin() + static_cast<std::ptrdiff_t>(taken), keys.end());
+      take_results(stats);
+    }
+    save();
+    if (taken < keys.size()) start_workers();
+    if (!keys.empty()) progress(taken, keys.size());
+    std::fprintf(stderr, "[%s] shaders ready: %zu of %zu, %llu compiled, %llu from the product, %llu from the cache, %zu old deleted, %.0f ms\n", names_.tag, taken, keys.size(),
+                 static_cast<unsigned long long>(compiled.load() - compiledBefore), static_cast<unsigned long long>(from_pack.load() - packBefore),
+                 static_cast<unsigned long long>(from_disk.load() - readBefore), deleted,
+                 std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+    return true;
+  }
+
   void stop() {  // joins the threads and keeps the list
     {
       std::lock_guard<std::mutex> lock(mutex_);
@@ -277,26 +360,12 @@ public:
 
 private:
   struct CodeHeader { char magic[8] = {}; std::uint64_t key = 0, content = 0; };
-  struct ListHeader {
-    char magic[8] = {};
-    std::uint64_t shaderSet = 0;
-    std::uint32_t keyWords = kSpecFieldCount + 3, count = 0;
-  };
-
-  std::vector<SpecKey> stored() const {
-    std::vector<SpecKey> keys;
-    const std::vector<std::uint8_t> bytes = read_whole_file(folder_ / "variants.bin");
-    ListHeader header;
-    const ListHeader wanted;
-    if (bytes.size() < sizeof header) return keys;
-    std::memcpy(&header, bytes.data(), sizeof header);
-    if (std::memcmp(header.magic, names_.listMagic, sizeof header.magic) != 0 || header.shaderSet != set_hash ||
-        header.keyWords != wanted.keyWords || bytes.size() != sizeof header + std::size_t{header.count} * sizeof(SpecKey)) return keys;
-    for (std::uint32_t i = 0; i < header.count; ++i) {
-      SpecKey key;
-      std::memcpy(key.data(), bytes.data() + sizeof header + i * sizeof(SpecKey), sizeof key);
-      if (keys.size() < kMaxPipelines && allowed(key)) keys.push_back(key);
-    }
+  // DQ8 Native Recomp: with other shaders the list still holds; its code does not, and keeps its mark until ready() deletes it.
+  std::vector<SpecKey> stored() {
+    std::vector<SpecKey> all, keys;
+    listSet_ = set_hash;
+    read_state_list(folder_ / "variants.bin", names_.listMagic, all, &listSet_);
+    for (const SpecKey &key : all) if (keys.size() < kMaxPipelines && allowed(key)) keys.push_back(key);
     return keys;
   }
   void save() {
@@ -308,9 +377,9 @@ private:
       knownChanged_ = false;
       keys = known_;
     }
-    ListHeader header;
+    StateListHeader header;
     std::memcpy(header.magic, names_.listMagic, sizeof header.magic);
-    header.shaderSet = set_hash;
+    header.shaderSet = listSet_ ? listSet_ : set_hash;
     header.count = static_cast<std::uint32_t>(keys.size());
     write_whole_file(folder_ / "variants.bin", &header, sizeof header, keys.data(), keys.size() * sizeof(SpecKey));
   }
@@ -376,6 +445,8 @@ private:
 
   const Names names_;
   std::filesystem::path folder_;
+  std::uint64_t listSet_ = 0;              // what the header of the list says
+  std::unordered_set<std::string> used_;   // mutex_: the files of compiled code this session has asked for
   std::unordered_map<SpecKey, Pipeline, SpecKeyHash> local_;  // the GS thread's
   std::unordered_set<SpecKey, SpecKeyHash> seen_;
   std::mutex mutex_;

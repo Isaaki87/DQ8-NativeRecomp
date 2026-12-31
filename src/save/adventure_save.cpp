@@ -6,6 +6,8 @@
 #define XXH_INLINE_ALL
 #include "xxhash.h"
 
+#include <string_view>
+#include <utility>
 #include <algorithm>
 #include <cstring>
 
@@ -135,11 +137,24 @@ util::Bytes unpack(std::span<const std::uint8_t> file, Info &info) {
     return state;
 }
 
+namespace {
+// Traducciones del VU1 anteriores cuyos estados valen en la actual, de {vieja, nueva}. Solo entran las que leen y escriben el mismo estado, comprobado
+// con los del banco (docs/INFORME_OPERACION_OOMPH_F4_CLAUDE.md): la de F4 corrige cuándo llega el resultado de la EFU dentro de un programa, y un
+// estado nunca se toma a mitad de uno.
+constexpr std::pair<std::string_view, std::string_view> kSameStates[] = {{"+vu1-69d9de929a17b7e6", "+vu1-626668fd313cd93d"}};
+
+bool same_runtime(std::string saved, const std::string &here) {
+    for (const auto &[old, now] : kSameStates)
+        if (const auto at = saved.find(old); at != std::string::npos) saved.replace(at, old.size(), now);
+    return saved == here;
+}
+}
+
 std::optional<std::string> refuse_reason(const Info &info, const Identity &here, const CardPrint &card) {
     const Identity &i = info.identity;
     if (i.serial != here.serial || i.region != here.region) return "el estado es de " + i.serial + " " + i.region;
     if (i.elf != here.elf) return "el estado se hizo con otro ejecutable del juego";
-    if (i.state_version != here.state_version || i.runtime != here.runtime) return "el estado se hizo con otra version del runtime (" + i.runtime + ")";
+    if (i.state_version != here.state_version || !same_runtime(i.runtime, here.runtime)) return "el estado se hizo con otra version del runtime (" + i.runtime + ")";
     if (!(info.card == card)) return "la tarjeta de memoria ha cambiado desde que se hizo el estado; cargarlo podria danar partidas posteriores";
     return std::nullopt;
 }

@@ -29,11 +29,18 @@ Con «Start clásico», en Opciones, Controles, una pulsación corta habla con l
 - **Continuar aventura** elige la más reciente que se pueda cargar.
 - Un guardado rápido hecho antes que una partida de iglesia posterior no se carga, para no pisarla. No se borra: se explica y se ofrece la de iglesia.
 - Un guardado rápido puede dejar de valer al actualizar. Las partidas de iglesia valen siempre.
+- **Preparando los gráficos:** al empezar se compilan los sombreadores que falten para la API y la resolución interna elegidas. Se guardan en `cache/shaders` y no se repiten. «Empezar ya» no espera: el resto se compila jugando.
 - **Trucos:** apagados siempre al empezar o cargar. Usarlos marca la partida.
 
 ## Opciones
 
-Se guardan en `config/launcher.conf`. Las de gráficos marcadas como «al volver a abrir» se aplican la próxima vez. El idioma es el de Windows salvo que se elija otro; si no es español, inglés, francés, alemán o italiano, inglés.
+Se guardan en `config/launcher.conf`. Todas se aplican sin cerrar el programa, salvo las cinemáticas, que se eligen al abrir.
+
+**Gráficos en la misma sesión:** API, resolución interna, escalador, VSync, textos HD, modo y límite de imágenes cambian al volver de la pausa, en unos dos segundos. La partida sigue en el mismo instante: se copia la máquina en memoria, se rehace la parte gráfica y se devuelve. Una API o resolución interna nueva puede pedir antes la preparación de sombreadores, de hasta un par de minutos la primera vez; «Empezar ya» la salta. Si los ajustes nuevos no arrancan en ese equipo, vuelven los anteriores y se avisa.
+
+**Cámara:** dos inversiones independientes en Controles, `docs/CAMARA.md`.
+
+ El idioma es el de Windows salvo que se elija otro; si no es español, inglés, francés, alemán o italiano, inglés.
 El juego solo cambia de idioma al empezar o cargar una partida de iglesia: un guardado rápido conserva el suyo.
 
 **Cinemáticas:** con calidad «Original» se ven las del disco. Con otra, las que estén preparadas; las demás, originales.

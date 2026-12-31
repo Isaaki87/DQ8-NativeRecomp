@@ -112,7 +112,8 @@ set(COREGS_CORE_SOURCES
     replace/src/stb_image_impl.cpp
     replace/src/png_encode.cpp
     core2/core2_upload.cpp
-    core2/core2_depth_alias.cpp)
+    core2/core2_depth_alias.cpp
+    hle/depth_hle.cpp)
 
 add_library(coregs_core STATIC ${COREGS_CORE_SOURCES})
 target_include_directories(coregs_core

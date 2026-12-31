@@ -208,7 +208,7 @@ void Builder::work(const Places &p, const fs::path &iso, const fs::path &data) {
     // Rutas relativas a la carpeta de trabajo: los traductores leen sus argumentos en la página de códigos de Windows, y la carpeta del usuario puede llevar cualquier letra.
     const std::string here = u8(source.lexically_relative(temp));
     if (!run(kit / "bin/eerecomp.exe", {here + "/SLES_539.74.elf", "--overlays", here + "/overlays", "--out", here + "/ee"}, said) ||
-        !run(kit / "bin/vurecomp.exe", {here + "/programas", here + "/vu1"}, said)) throw Stop{Failure::translate, said};
+        !run(kit / "bin/vurecomp.exe", {here + "/programas", here + "/vu1", here + "/vu1_rapido"}, said)) throw Stop{Failure::translate, said};
     // WHACK envuelve dos unidades (src/whack/ee_hooks.cpp): si la traducción cambiara de reparto, tiene que fallar aquí.
     const std::string table = text_of(source / "ee/table.cpp");
     for (const char *unit : {"0x00358000u, 16384u, &unit_0096,", "0x0035C000u, 16384u, &unit_0097,"}) if (table.find(unit) == std::string::npos) throw Stop{Failure::translate, unit};
@@ -216,19 +216,22 @@ void Builder::work(const Places &p, const fs::path &iso, const fs::path &data) {
     const auto cpu = simd::detect();
     const std::string isa = cpu.usable(simd::Isa::Avx2) ? "avx2" : cpu.usable(simd::Isa::Sse41) ? "sse41" : "sse2", ee_id = code_id(source / "ee"), vu1_id = code_id(source / "vu1");
     // Lo compilado en un intento que se cortó vale si nada ha cambiado.
-    const std::string key = std::string(ee::module_id()) + ' ' + ee_id + ' ' + vu1_id + ' ' + isa;
+    const std::string key = std::string(ee::module_id()) + ' ' + ee_id + ' ' + vu1_id + ' ' + code_id(source / "vu1_rapido") + ' ' + isa;
     if (!fs::exists(objects / "clave.txt", ec) || text_of(objects / "clave.txt") != key) fs::remove_all(objects, ec), write(objects / "clave.txt", {key.begin(), key.end()});
 
     struct Piece { fs::path file; std::vector<std::string> args; };
     std::vector<Piece> work;
-    std::vector<std::string> ours{"-Dgen=gen_ee", "-DPS2_ISA_NAMESPACE=isa_" + isa};
-    if (isa != "sse2") ours.push_back(isa == "avx2" ? "-mavx2" : "-msse4.1");
+    std::vector<std::string> vu1{"-DPS2_ISA_NAMESPACE=isa_" + isa};
+    if (isa != "sse2") vu1.push_back(isa == "avx2" ? "-mavx2" : "-msse4.1");
+    std::vector<std::string> ours = vu1;
+    ours.push_back("-Dgen=gen_ee");
+    vu1.insert(vu1.end(), {"-include", u8(kit / "include/ee/vu1_rapido.hpp")});
     for (const auto &f : list(source / "ee", L".cpp")) {
         work.push_back({f, ours});
         if (const auto s = f.stem().string(); s == "unit_0096" || s == "unit_0097") work.back().args.push_back("-D" + s + "=" + s + "_original");
     }
     work.push_back({kit / "fuente/ee_hooks.cpp", ours});
-    for (const auto &f : list(source / "vu1", L".cpp")) work.push_back({f, {}});
+    for (const auto &f : list(source / "vu1_rapido", L".cpp")) work.push_back({f, vu1});
     work.push_back({kit / "fuente/modulo.cpp", {"-DALCHEMY_MODULO_ID=\"" + std::string(ee::module_id()) + "\"", "-DALCHEMY_EE_ID=\"" + ee_id + "\"", "-DALCHEMY_VU1_ID=\"" + vu1_id + "\"", "-DALCHEMY_ISA=\"" + isa + "\""}});
 
     // Las opciones son las de CMakeLists.txt; el sistema de destino se fija para no depender de lo que haya instalado.

@@ -165,14 +165,18 @@ void TestCoverageVectors() {
 }
 
 void TestLinePixels() {
+    // Pixel mas cercano y sin el ultimo, que es el primero de la linea siguiente (COREGS_CORE2_NATIVE_LINES).
     const std::vector<PixelCoord> diagonal = LinePixels(0, 0, 48, 48);
-    CHECK_EQ(diagonal.size(), 4);
+    CHECK_EQ(diagonal.size(), 3);
     CHECK(diagonal.front().x == 0 && diagonal.front().y == 0);
-    CHECK(diagonal.back().x == 3 && diagonal.back().y == 3);
-    const std::vector<PixelCoord> shallow = LinePixels(0, 0, 80, 32);  // to pixel (5, 2)
-    CHECK_EQ(shallow.size(), 6);
-    CHECK(shallow.back().x == 5 && shallow.back().y == 2);
+    CHECK(diagonal.back().x == 2 && diagonal.back().y == 2);
+    const std::vector<PixelCoord> shallow = LinePixels(0, 0, 80, 32);  // hacia el pixel (5, 2)
+    CHECK_EQ(shallow.size(), 5);
+    CHECK_EQ(shallow.back().x, 4);
     CHECK_EQ(LinePixels(16, 16, 16, 16).size(), 1);
+    const std::vector<PixelCoord> near_ = LinePixels(9, 7, 41, 7);  // 0,56 -> 1; 0,44 -> 0; 2,56 -> 3
+    CHECK_EQ(near_.size(), 2);
+    CHECK(near_.front().x == 1 && near_.front().y == 0);
 }
 
 // Two triangles sharing a diagonal cover each pixel of the 16 x 16 square exactly once.
